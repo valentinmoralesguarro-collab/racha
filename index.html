@@ -170,7 +170,7 @@ button.dc{cursor:pointer}
 .qfrow input[type=date],.qfrow input[type=time]{flex:1;min-width:0}
 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}.dot.v{background:var(--green)}.dot.a{background:var(--gold)}.dot.r{background:var(--red)}
 .kc{text-align:center}.kc b{display:block;font-size:44px;font-weight:900;letter-spacing:-.02em;line-height:1.1}
-.mac{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center;font-size:13px;margin-top:8px}.mac .bar{margin:0;height:10px}.mac b{font-size:13px;white-space:nowrap}
+.mac{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center;font-size:13px;margin-top:8px}.mac .bar{margin:0;height:10px}.mac b{font-size:13px;white-space:nowrap;text-align:right}
 .bar.p i{background:linear-gradient(90deg,var(--orange),#ffb27a)}.bar.b i{background:linear-gradient(90deg,var(--blue),#9be3f7)}
 .traffic{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--lock2);margin:8px 0 6px}.traffic i{display:block;height:100%}
 .fr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--bg2);border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
@@ -196,7 +196,7 @@ button.dc{cursor:pointer}
 /* ===== Configuración ===== */
 // Días ACTIVOS (días en que hiciste algo, no hace falta que sean seguidos) para desbloquear cada cosa
 const UNLOCK = {habitos:0, plata:0, tareas:0, comida:0, gym:0};
-const XP = {habit:10, meal:5, gym:20, money:5, first:5, chest:25, task:10, prot:10, cardio:10};
+const XP = {habit:10, meal:5, gym:20, money:5, first:5, chest:25, task:10, prot:10, cardio:10, pr:10, wchest:100};
 const TITLES = [[10,'Oveja legendaria'],[7,'Oveja fuerte'],[4,'Oveja firme'],[2,'Ovejita'],[1,'Corderito']];
 const ACCS = [
   {id:'gorro',n:'Gorro',e:'🧢',slot:'hat',lv:2},
@@ -225,7 +225,15 @@ const BADGES = [
   {id:'m20',e:'🧾',n:'Cuentas claras',d:'20 movimientos anotados',p:s=>[s.money.length,20]},
   {id:'g5',e:'💪',n:'5 entrenos',d:'Registrá 5 entrenos',p:s=>[s.gym.length,5]},
   {id:'g20',e:'🦾',n:'20 entrenos',d:'Registrá 20 entrenos',p:s=>[s.gym.length,20]},
-  {id:'gw',e:'🎯',n:'Meta semanal',d:'Cumplí tu meta de entrenos de fuerza en una semana',p:s=>[maxGymWeek(s),gymMeta()]},
+  {id:'gw',e:'🎯',n:'Meta semanal',d:'Cumplí tu meta de entrenos de fuerza en una semana',p:s=>[maxGymWeek(s),weekGoal()]},
+  {id:'ws4',e:'📆',n:'Un mes firme',d:'4 semanas seguidas cumpliendo tu meta de gym',p:s=>[bestWeekStreak(),4]},
+  {id:'ws12',e:'🗓️',n:'Imparable',d:'12 semanas seguidas cumpliendo tu meta de gym',p:s=>[bestWeekStreak(),12]},
+  {id:'pr1',e:'🏆',n:'Primer récord',d:'Superá una marca tuya en el gym',p:s=>[s.prs||0,1]},
+  {id:'pr25',e:'👑',n:'Coleccionista',d:'25 récords personales',p:s=>[s.prs||0,25]},
+  {id:'v10',e:'🐘',n:'Elefante',d:'10.000 kg levantados en total',p:s=>[totalVolume(),10000]},
+  {id:'v100',e:'🐋',n:'Ballena',d:'100.000 kg levantados en total',p:s=>[totalVolume(),100000]},
+  {id:'wc1',e:'🎁',n:'Semana perfecta',d:'Completá todas las misiones de una semana',p:s=>[Object.keys(s.wchest||{}).length,1]},
+  {id:'fs7',e:'📒',n:'Racha de comida',d:'7 días seguidos anotando lo que comés',p:s=>[foodStreak(),7]},
   {id:'n1',e:'🥗',n:'Primera comida',d:'Anotá tu primera comida',p:s=>[nutDays().length,1]},
   {id:'n7',e:'📒',n:'Diario de 7 días',d:'7 días anotando lo que comés',p:s=>[nutDays().length,7]},
   {id:'p7',e:'🥩',n:'Proteína x7',d:'7 días cumpliendo tu proteína',p:s=>[Object.keys(s.nut.pok).length,7]},
@@ -234,7 +242,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = 20, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
+const APP_VERSION = 21, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
 
 /* ===== Utilidades ===== */
 const $ = s => document.querySelector(s);
@@ -671,7 +679,8 @@ function home(){
   <div class="card">${chest}</div>
   ${tasksHome()}
   ${comidaHome()}
-  ${gymHome()}`;
+  ${gymHome()}
+  ${missionsHome()}`;
 }
 
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -1253,7 +1262,7 @@ const WARMUP = [
  ['🐈','Gato-vaca','×8','En cuatro patas: redondeá la espalda hacia arriba mirando el ombligo (gato) y después hundila mirando adelante (vaca). Lento, con la respiración. Afloja toda la columna.'],
  ['🦋','Cadera 90/90','×5 por lado','Sentado en el piso con las dos rodillas dobladas en ángulo recto hacia el mismo lado (una pierna adelante, la otra al costado). Girá las dos rodillas al otro lado, como un limpiaparabrisas. Abre la cadera para la sentadilla.'],
  ['🌉','Puente de glúteo','×10','Boca arriba, rodillas dobladas y pies apoyados. Subí la cadera apretando los glúteos 2 segundos y bajá. Despierta los glúteos y cuida la espalda baja.'],
- ['🌀','Rotaciones de columna (libro abierto)','×6 por lado','Acostado de costado con las rodillas dobladas y los brazos estirados juntos adelante. Abrí el brazo de arriba hacia el otro lado, siguiéndolo con la mirada, como abriendo un libro. Prepara la espalda alta y los hombros.'],
+ ['🔄','Círculos de brazos','10 + 10','Brazos estirados a los costados, a la altura de los hombros. Hacé 10 círculos grandes hacia adelante y 10 hacia atrás. Calienta los hombros para los presses y las dominadas.'],
  ['🧘','Sentadilla profunda sostenida','30 seg','Bajá en sentadilla lo más profundo que puedas con los talones apoyados, y con los codos empujá las rodillas hacia afuera. Quedate ahí respirando.'],
  ['🪜','Series de aproximación','2 series','Antes del primer ejercicio: una serie liviana (la mitad del peso) de 8 reps y otra con 3/4 del peso de 4 reps. Después arrancás las series de verdad.']
 ];
@@ -1318,7 +1327,8 @@ function weekStats(){
 }
 function gymHoy(){
   const t = dkey(), D = gymMeta(), W = weekStats();
-  const week = `<div class="card"><b>Esta semana</b>${mac('🏋️ Fuerza',W.fz,D,'','g')}${mac('🫀 Zona 2',W.z2,150,' min','b')}${D>=3?mac('⚡ Intenso',W.it,1,'','p'):''}</div>`;
+  const wsN = gymWeekStreak();
+  const week = `<div class="card"><b>Esta semana</b>${wsN?` <span class="mut">· 🔥 ${wsN} semana${wsN>1?'s':''} seguida${wsN>1?'s':''}</span>`:''}${mac('🏋️ Fuerza',W.fz,weekGoal(),'','g')}${mac('🫀 Zona 2',W.z2,z2Goal(),' min','b')}${D>=3?mac('⚡ Intenso',W.it,1,'','p'):''}</div>`;
   if(S.gd) return week + session();
   const kind = WEEKPLAN[D][wd(t)], nd = gday || nextDay(), Dy = DAYS[nd], Z = fcZones(), doneF = S.gym.some(g=>g.date===t && g.day);
   const kTxt = {
@@ -1468,7 +1478,9 @@ const FIT = {
       const pin = S.gd.sets[id][i-1];
       if(String(s.r).trim()==='') s.r = p ? String(p.r) : pin && pin.r!=='' ? pin.r : String(E.r[0]);
       if(!E.nokg && String(s.kg).trim()===''){ if(pin && pin.kg!=='') s.kg = pin.kg; else if(p) s.kg = String(p.kg).replace('.',','); }
-      s.ok = 1; buzz(); if(i < S.gd.sets[id].length-1 || id!==DAYS[S.gd.day].ex.slice(-1)[0]) startRest(E.rest); }
+      s.ok = 1; buzz(); if(i < S.gd.sets[id].length-1 || id!==DAYS[S.gd.day].ex.slice(-1)[0]) startRest(E.rest);
+      const pb = prevBest(id), sc = setScore(id,{kg:parseNum(s.kg)||0, r:parseInt(s.r)||0}); S.gd.prt = S.gd.prt||{};
+      if(pb>0 && sc>pb+0.01 && !S.gd.prt[id]){ S.gd.prt[id] = 1; setTimeout(()=>toast('🏆 ¡Récord en '+E.n.split(' (')[0]+'!'),300); confetti(); } }
     else s.ok = 0; save(); },
   g_addset: b => { const a = S.gd.sets[b.dataset.id]; a.push({kg:a.length?a[a.length-1].kg:'',r:'',ok:0}); save(); },
   g_rmset: b => { const a = S.gd.sets[b.dataset.id]; if(a.length>1) a.pop(); save(); },
@@ -1480,10 +1492,18 @@ const FIT = {
     Object.entries(G.sets).forEach(([id,arr])=>{ const sets = arr.filter(s=>s.ok || String(s.r).trim()!=='').map(s=>({kg:EX[id].nokg?0:(parseNum(s.kg)||0), r:parseInt(s.r)||0})).filter(s=>s.r>0); if(sets.length) ex.push({id,sets}); });
     if(!ex.length){ toast('Marcá al menos una serie ✓'); return false; }
     const first = !S.gym.some(g=>g.date===t), nota = ($('#g-nota')||{}).value||'';
-    S.gym.push({id:uid(), date:t, tipo:DAYS[G.day].n+' · '+DAYS[G.day].t, day:G.day, nota:nota.trim(), ex});
+    const prs = ex.filter(e=>{ const pb = prevBest(e.id); return pb>0 && Math.max(...e.sets.map(x=>setScore(e.id,x)))>pb+0.01; }).map(e=>e.id);
+    const vol = sessVolume(ex), nSets = ex.reduce((a,e)=>a+e.sets.length,0), hv = heavyOf(vol);
+    S.gym.push({id:uid(), date:t, tipo:DAYS[G.day].n+' · '+DAYS[G.day].t, day:G.day, nota:nota.trim(), ex, pr:prs});
+    S.prs = (S.prs||0) + prs.length;
     S.gd = null; stopRest(); window.scrollTo(0,0);
-    if(first) addXP(XP.gym,'💪 ¡Entreno terminado! +'+XP.gym+' XP'); else { toast('💪 Entreno guardado'); checkBadges(); save(); } },
+    const xp = (first?XP.gym:0) + Math.min(prs.length,5)*XP.pr;
+    popup({e:prs.length?'🏆':'🏁', t:prs.length?'¡'+prs.length+' récord'+(prs.length>1?'s':'')+' nuevo'+(prs.length>1?'s':'')+'!':'¡Entreno terminado!',
+      d:nSets+' series · '+fmt0(vol)+' kg levantados'+(hv?' (más que '+hv[1]+')':'')+(prs.length?' · Récords: '+prs.map(id=>EX[id].n.split(' (')[0]).join(', '):'')+(xp?' · +'+xp+' XP':'')});
+    if(xp) addXP(xp,'💪 +'+xp+' XP'); else { checkBadges(); save(); } },
   g_ctype: b => { ctype = b.dataset.v; },
+  w_chest: () => { const ws = weekStartK(dkey()); S.wchest = S.wchest||{}; if(S.wchest[ws] || weekMissions().some(m=>m[2]<m[3])) return false;
+    S.wchest[ws] = true; confetti(); popup({e:'🎁',t:'¡Semana perfecta!',d:'Completaste todas las misiones de la semana. +'+XP.wchest+' XP'}); addXP(XP.wchest,'🎁 +'+XP.wchest+' XP'); },
   g_cardioq: b => { const t = dkey(), tp = b.dataset.t, min = Number(b.dataset.v); if(S.cardio.some(c=>c.date===t && c.t===tp)){ toast('Ya lo anotaste hoy ✓'); return false; }
     const first = !S.cardio.some(c=>c.date===t); S.cardio.push({id:uid(), date:t, t:tp, min});
     if(first) addXP(XP.cardio, (tp==='int'?'⚡':'🫀')+' Cardio anotado · +'+XP.cardio+' XP'); else { toast('Cardio anotado ✓'); checkBadges(); save(); } },
@@ -1499,13 +1519,44 @@ const FIT = {
     checkBadges(); save(); }
 };
 
+
+/* ===== Juego: récords, volumen, rachas y misiones semanales ===== */
+const weekGoal = () => gymMeta()>=6 ? 5 : gymMeta();
+const z2Goal = () => gymMeta()>=6 ? 80 : 150;   // en tu plan de 6 días: 4 × 20 min   // con 6 días planeados, 5 ya cumplen la semana
+const setScore = (id,x) => EX[id] && EX[id].nokg ? (x.r||0) : (x.kg||0)*(1+Math.min(x.r||0,12)/30);
+function prevBest(id){ let m = 0; S.gym.forEach(g=>(g.ex||[]).filter(e=>e.id===id).forEach(e=>e.sets.forEach(x=>{ m = Math.max(m, setScore(id,x)); }))); return m; }
+const sessVolume = ex => ex.reduce((a,e)=>a+e.sets.reduce((b,x)=>b+(x.kg||0)*(x.r||0),0),0);
+const totalVolume = () => S.gym.reduce((a,g)=>a+sessVolume(g.ex||[]),0);
+const HEAVY = [[300,'🐼 un oso panda'],[1000,'🚗 un auto'],[3000,'🦛 un hipopótamo'],[6000,'🐘 un elefante'],[12000,'🚌 un colectivo'],[40000,'🐋 una ballena']];
+const heavyOf = v => HEAVY.filter(h=>v>=h[0]).pop();
+function weekFz(ws){ const we = addDays(ws,6); return S.gym.filter(g=>g.date>=ws && g.date<=we).length; }
+function gymWeekStreak(){ let ws = weekStartK(dkey()), n = weekFz(ws)>=weekGoal() ? 1 : 0;
+  for(let i=0;i<200;i++){ ws = addDays(ws,-7); if(weekFz(ws)>=weekGoal()) n++; else break; } return n; }
+function bestWeekStreak(){ if(!S.gym.length) return 0; let ws = weekStartK(S.gym.map(g=>g.date).sort()[0]), run = 0, best = 0; const end = weekStartK(dkey());
+  for(let i=0;i<300 && ws<=end;i++){ if(weekFz(ws)>=weekGoal()){ run++; best = Math.max(best,run); } else if(ws<end) run = 0; ws = addDays(ws,7); } return best; }
+function foodStreak(){ let k = dkey(), n = 0; if(!(S.nut.log[k]||[]).length) k = addDays(k,-1);
+  while((S.nut.log[k]||[]).length && n<1000){ n++; k = addDays(k,-1); } return n; }
+function weekMissions(){
+  const s = weekStartK(dkey()), days = [0,1,2,3,4,5,6].map(i=>addDays(s,i)).filter(k=>k<=dkey()), W = weekStats();
+  return [['🏋️','Entrená fuerza '+weekGoal()+' veces',W.fz,weekGoal(),''],['🫀',z2Goal()+' min de Zona 2',W.z2,z2Goal(),' min'],
+    ['📒','Anotá tu comida 5 días',days.filter(k=>(S.nut.log[k]||[]).length).length,5,''],['🥩','Cumplí la proteína 4 días',days.filter(k=>S.nut.pok[k]).length,4,'']];
+}
+function missionsHome(){
+  const M = weekMissions(), done = M.filter(m=>m[2]>=m[3]).length, ws = weekStartK(dkey()), opened = (S.wchest||{})[ws];
+  const left = 7-((wd(dkey())+6)%7) - 1;
+  const chest = opened ? '<div class="mut" style="margin-top:10px">📭 Cofre de la semana abierto. El lunes arrancan misiones nuevas.</div>'
+    : done===M.length ? `<button class="btn gold glow" data-a="w_chest" style="margin-top:12px">🎁 ¡Abrir cofre semanal! +${XP.wchest} XP</button>`
+    : `<div class="mut" style="margin-top:10px">🎁 Completá las ${M.length} y abrís el cofre semanal (+${XP.wchest} XP). ${left>0?'Quedan '+left+' día'+(left>1?'s':''):'¡Último día!'}</div>`;
+  return `<h2>Misiones de la semana · ${done}/${M.length}</h2><div class="card">${M.map(([e,l,v,g,u])=>`<div class="mac" style="grid-template-columns:1fr 56px 72px"><span>${v>=g?'✅':e} ${l}</span><div class="bar g"><i style="width:${Math.min(100,v/g*100)}%"></i></div><b>${fmt0(Math.min(v,g))}/${g}${u}</b></div>`).join('')}${chest}</div>`;
+}
 /* ===== Tarjetas de Inicio: Comida y Gym ===== */
 function comidaHome(){
   const t = dkey(), T = nutTargets(), tot = dayTotals(t), n = (S.nut.log[t]||[]).length;
   const body = T
     ? `<div class="kc" style="text-align:left;display:flex;align-items:baseline;gap:8px"><b style="font-size:30px;display:inline">${fmt0(Math.abs(T.kcal-tot.k))}</b><span class="mut">kcal ${T.kcal-tot.k>=0?'te quedan hoy':'de más hoy'}</span></div>${mac('🥩 Proteína',tot.p,T.p,' g','p')}`
     : '<p class="mut" style="margin:0">Configurá tu objetivo y te calculo calorías y proteína.</p>';
-  return `<h2>Comida${n?' · '+n+' anotado'+(n>1?'s':''):''}</h2><div class="card">${body}
+  const fsN = foodStreak();
+  return `<h2>Comida${n?' · '+n+' anotado'+(n>1?'s':''):''}</h2><div class="card">${fsN>=2?`<div class="mut" style="margin-bottom:6px">🔥 <b style="color:var(--orange)">${fsN} días seguidos</b> anotando</div>`:''}${body}
    <div class="two" style="margin-top:12px"><button class="btn" data-a="h_food">${aiKey()?'📷 Anotar':'+ Anotar'}</button><button class="btn dim" data-a="go" data-v="comida">Ver todo →</button></div></div>`;
 }
 function gymHome(){
@@ -1513,7 +1564,8 @@ function gymHome(){
   const line = S.gd ? `Entreno en curso: <b>${DAYS[S.gd.day].n}</b>`
     : kind==='F' && !doneF ? `Hoy toca <b>fuerza · ${DAYS[nextDay()].n}</b>`
     : doneF ? '✅ Fuerza hecha hoy' : `Hoy: <b>${KIND[kind][0]} ${KIND[kind][1]}</b>`;
-  return `<h2>Gym</h2><div class="card"><div>${line}</div>${mac('🏋️ Fuerza',W.fz,D,'','g')}${mac('🫀 Zona 2',W.z2,150,' min','b')}
+  const wsN = gymWeekStreak();
+  return `<h2>Gym</h2><div class="card"><div>${line}</div>${wsN?`<div class="mut">🔥 <b style="color:var(--orange)">${wsN} semana${wsN>1?'s':''} seguida${wsN>1?'s':''}</b> cumpliendo tu meta</div>`:''}${mac('🏋️ Fuerza',W.fz,weekGoal(),'','g')}${mac('🫀 Zona 2',W.z2,z2Goal(),' min','b')}
    <button class="btn ${S.gd?'gold':'dim'}" data-a="go" data-v="gym" style="margin-top:12px">${S.gd?'▶️ Seguir entreno':'Ir al gym →'}</button></div>`;
 }
 
