@@ -231,10 +231,10 @@ const BADGES = [
   {id:'p7',e:'🥩',n:'Proteína x7',d:'7 días cumpliendo tu proteína',p:s=>[Object.keys(s.nut.pok).length,7]},
   {id:'pl30',e:'🌈',n:'30 plantas',d:'30 plantas distintas en una semana',p:s=>[maxPlantsWeek(),30]},
   {id:'z150',e:'🫀',n:'Corazón fuerte',d:'150 min de zona 2 en una semana',p:s=>[maxZ2Week(),150]},
-  {id:'tst',e:'🧪',n:'Chequeo',d:'Hacé un test de longevidad',p:s=>[s.tests.length?1:0,1]}
+  {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = 19, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
+const APP_VERSION = 20, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
 
 /* ===== Utilidades ===== */
 const $ = s => document.querySelector(s);
@@ -257,7 +257,7 @@ function defaultCats(){
 }
 const ALLD = [0,1,2,3,4,5,6];   // 0 = domingo ... 6 = sábado (como getDay())
 function newHabit(id,name,e){ const t = dkey(); return {id,name,e,since:t,sched:[{from:t,days:ALLD.slice()}]}; }
-function freshNut(){ return {prof:{sexo:'m', edad:18, alt:181, peso:72, act:'mod', obj:'subir'},log:{},water:{},w:{},custom:[],recent:[],pok:{},tdee:0}; }
+function freshNut(){ return {prof:{sexo:'m', edad:18, alt:181, peso:72, act:'mod', obj:'subir'},platos:[],log:{},water:{},w:{},custom:[],recent:[],pok:{},tdee:0}; }
 function fresh(){return {xp:0,streak:0,best:0,freezes:0,lastActive:null,activeDays:[],chests:0,chest:{},
   habits:[newHabit('h1','Tomar agua','💧'),newHabit('h2','Moverme 10 minutos','🚶'),newHabit('h3','5 minutos de calma','🧘')],
   done:{},skip:{},tasks:[],meals:{},gym:[],cardio:[],tests:[],gp:{dias:6,v2:1},gd:null,nut:freshNut(),money:[],intentions:[],badges:[],eq:{hat:'',face:'',neck:''},
@@ -869,7 +869,7 @@ function informes(){
    · Longevidad: proteína primero, fibra, 30 plantas distintas por semana
    ===================================================================== */
 const NMEALS = [['des','🍳','Desayuno'],['alm','🍝','Almuerzo'],['mer','🧉','Merienda'],['cen','🍲','Cena'],['sna','🍎','Snacks']];
-const FCATS = [['rec','🕘 Recientes'],['pro','🍗 Proteínas'],['lac','🥚 Lácteos y huevos'],['ver','🥦 Verduras'],['fru','🍎 Frutas'],['car','🍚 Carbos y legumbres'],['gra','🥑 Grasas'],['arg','🧉 Clásicos'],['beb','🥤 Bebidas'],['dul','🍫 Dulces'],['mia','⭐ Mías']];
+const FCATS = [['rec','🕘 Recientes'],['pla','🍲 Mis platos'],['pro','🍗 Proteínas'],['lac','🥚 Lácteos y huevos'],['ver','🥦 Verduras'],['fru','🍎 Frutas'],['car','🍚 Carbos y legumbres'],['gra','🥑 Grasas'],['arg','🧉 Clásicos'],['beb','🥤 Bebidas'],['dul','🍫 Dulces'],['mia','⭐ Mías']];
 const QTY = [[0.5,'½'],[1,'1'],[1.5,'1½'],[2,'2'],[3,'3']];
 const HAND_SHORT = {mano_p:'Palma prot.',mano_v:'Puño verdura',mano_c:'Mano carbos',mano_g:'Pulgar grasa'};
 function foodCol(k,g){ const d = g ? k/g : 1.5; return d<1 ? 'v' : d<2.4 ? 'a' : 'r'; }
@@ -988,6 +988,7 @@ const NUT_TIPS = [
 const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const fmt0 = n => Math.round(n).toLocaleString('es-AR');
 const fmt1 = n => (Math.round(n*10)/10).toLocaleString('es-AR');
+const fmt2 = n => (Math.round(n*100)/100).toLocaleString('es-AR');
 const qtyLabel = q => (QTY.find(x=>x[0]===q)||[0,String(q).replace('.',',')])[1];
 const allFoods = () => S.nut.custom.concat(FOODS);
 const foodById = id => allFoods().find(x=>x.id===id);
@@ -1072,7 +1073,8 @@ function nutHoy(){
   const meals = NMEALS.map(([k,e,l])=>{
     const items = L.filter(x=>x.m===k), kc = items.reduce((a,x)=>a+x.k,0), y = (S.nut.log[yk]||[]).some(x=>x.m===k);
     const rows = items.map(x=>`<div class="mv"><div style="font-size:22px">${esc(x.e)}</div><div class="t"><div>${esc(x.n)}</div><span class="mut">${x.q===1?'':qtyLabel(x.q)+' × '}${esc(x.u||'porción')} · ${fmt0(x.p)} g prot</span></div>${x.col?`<span class="dot ${x.col}"></span>`:''}<b>${fmt0(x.k)}</b><button class="ghost" data-a="n_del" data-id="${x.id}" aria-label="Borrar">✕</button></div>`).join('');
-    const btns = nm===k ? addPanel(k) : `<div class="two" style="margin-top:${items.length?8:0}px;${y&&!items.length?'':'grid-template-columns:1fr'}"><button class="btn dim" data-a="n_open" data-m="${k}">+ Agregar</button>${y&&!items.length?`<button class="btn dim" data-a="n_copy" data-m="${k}">↺ Igual que ayer</button>`:''}</div>`;
+    const savePl = items.length>=2 && nm!==k ? `<button class="mini" data-a="n_saveplato" data-m="${k}" style="margin-top:8px">⭐ Guardar como plato</button>` : '';
+    const btns = savePl + (nm===k ? addPanel(k) : `<div class="two" style="margin-top:${items.length?8:0}px;${y&&!items.length?'':'grid-template-columns:1fr'}"><button class="btn dim" data-a="n_open" data-m="${k}">+ Agregar</button>${y&&!items.length?`<button class="btn dim" data-a="n_copy" data-m="${k}">↺ Igual que ayer</button>`:''}</div>`);
     return `<h2>${e} ${l}${kc?' · '+fmt0(kc)+' kcal':''}</h2><div class="card" id="meal-${k}">${rows}${btns}</div>`;
   }).join('');
   return tipBox(NUT_TIPS) + top + (nm?'':`<button class="btn" data-a="n_open" data-m="${mealNow()}" style="margin-bottom:12px">+ Anotar comida</button>`) + meals + traffic + water + plants
@@ -1106,6 +1108,11 @@ function foodResults(){
   const q = norm(nq.trim()); let l;
   if(q) l = allFoods().filter(x=>x.cat!=='mano' && norm(x.n).includes(q));
   else if(ncat==='rec') l = S.nut.recent.map(foodById).filter(Boolean);
+  else if(ncat==='pla'){
+    if(!S.nut.platos.length) return '<p class="mut" style="margin:6px 2px">Todavía no guardaste platos. Anotá los ingredientes de una comida (ej: avena + banana + leche) y tocá "⭐ Guardar como plato" debajo de esa comida.</p>';
+    return S.nut.platos.map(x=>{ const k = x.items.reduce((a,i)=>a+i.k,0)*nqty, pr = x.items.reduce((a,i)=>a+i.p,0)*nqty;
+      return `<div style="display:flex;gap:4px;align-items:center"><button class="fr" style="flex:1;min-width:0" data-a="n_plato" data-id="${x.id}"><span style="font-size:24px">${esc(x.e)}</span><span class="t"><b>${esc(x.n)}</b><small>${nqty===1?'':qtyLabel(nqty)+' × '}${x.items.length} ingredientes · ${fmt0(k)} kcal · ${fmt0(pr)} g prot</small></span><span class="xp">+</span></button><button class="ghost" data-a="n_delplato" data-id="${x.id}" aria-label="Borrar plato">✕</button></div>`; }).join('');
+  }
   else if(ncat==='mia') l = S.nut.custom;
   else l = FOODS.filter(x=>x.cat===ncat);
   if(!l.length) return `<p class="mut" style="margin:6px 2px">${q ? 'No lo encontré. Usá "Rápido" o crealo abajo 👇' : ncat==='rec' ? 'Acá van a aparecer los que más usás. Buscá o elegí una categoría 👆' : 'Todavía no creaste alimentos propios.'}</p>`;
@@ -1241,7 +1248,16 @@ const DAYS = {
 function cardioTxt(c){ if(!c) return ''; return c[0]==='int'
   ? '⚡ Cierre: 4×4 intenso. 5 min suave y después 4 veces (4 min fuerte + 3 min suave), unos 30 min. Las primeras 2 semanas hacé 20 min de Zona 2 en su lugar.'
   : '🫀 Cierre: '+c[1]+' min de Zona 2 en bici, cinta en subida o elíptico. Tenés que poder hablar, pero no cantar.'; }
-const WARMUP = [['🚲','Bici o cinta suave','5 min'],['🐈','Gato-vaca','×8'],['🦋','Cadera 90/90','×5 por lado'],['🌉','Puente de glúteo','×10'],['🌀','Rotaciones de columna','×6 por lado'],['🧘','Sentadilla profunda sostenida','30 seg']];
+const WARMUP = [
+ ['🚲','Bici o cinta suave','5 min','A un ritmo cómodo, para subir la temperatura del cuerpo y las pulsaciones de a poco.'],
+ ['🐈','Gato-vaca','×8','En cuatro patas: redondeá la espalda hacia arriba mirando el ombligo (gato) y después hundila mirando adelante (vaca). Lento, con la respiración. Afloja toda la columna.'],
+ ['🦋','Cadera 90/90','×5 por lado','Sentado en el piso con las dos rodillas dobladas en ángulo recto hacia el mismo lado (una pierna adelante, la otra al costado). Girá las dos rodillas al otro lado, como un limpiaparabrisas. Abre la cadera para la sentadilla.'],
+ ['🌉','Puente de glúteo','×10','Boca arriba, rodillas dobladas y pies apoyados. Subí la cadera apretando los glúteos 2 segundos y bajá. Despierta los glúteos y cuida la espalda baja.'],
+ ['🌀','Rotaciones de columna (libro abierto)','×6 por lado','Acostado de costado con las rodillas dobladas y los brazos estirados juntos adelante. Abrí el brazo de arriba hacia el otro lado, siguiéndolo con la mirada, como abriendo un libro. Prepara la espalda alta y los hombros.'],
+ ['🧘','Sentadilla profunda sostenida','30 seg','Bajá en sentadilla lo más profundo que puedas con los talones apoyados, y con los codos empujá las rodillas hacia afuera. Quedate ahí respirando.'],
+ ['🪜','Series de aproximación','2 series','Antes del primer ejercicio: una serie liviana (la mitad del peso) de 8 reps y otra con 3/4 del peso de 4 reps. Después arrancás las series de verdad.']
+];
+const warmupHtml = () => WARMUP.map(([e,n,r,d])=>`<div class="mv" style="align-items:flex-start"><div style="font-size:20px">${e}</div><div class="t"><div style="white-space:normal"><b>${n}</b> <span class="mut">${r}</span></div><div class="mut" style="white-space:normal;font-size:12px">${d}</div></div></div>`).join('');
 // F fuerza · Z zona 2 · I intenso 4×4 · C caminata / descanso activo · R descanso
 const WEEKPLAN = {
  2:{1:'F',2:'Z',3:'C',4:'F',5:'Z',6:'Z',0:'R'},
@@ -1251,12 +1267,21 @@ const WEEKPLAN = {
 };
 const KIND = {F:['🏋️','Fuerza'],Z:['🫀','Zona 2 · 40–60 min'],I:['⚡','Intenso 4×4 · 30 min'],C:['🚶','Caminata larga o movilidad'],R:['😌','Descanso']};
 const CT = [['z2','🫀','Zona 2'],['int','⚡','Intenso 4×4'],['cam','🚶','Caminata'],['dep','⚽','Deporte / otro']];
+// Desafíos con medallas (valores de referencia para hombres jóvenes)
 const TESTS = [
- ['sitr','🪑','Sentarte y pararte del piso','puntos (0 a 10)','Sentate en el piso con las piernas cruzadas y levantate sin manos. Arrancás con 10: restá 1 por cada apoyo (mano, rodilla, antebrazo) y 0,5 si perdés el equilibrio. 8 o más es muy buena señal.',1],
- ['hang','🤲','Colgarte de la barra','segundos','El máximo tiempo colgado con agarre firme. Meta de longevidad: 1 a 2 minutos.',1],
- ['push','🫸','Flexiones seguidas','repeticiones','Con buena técnica y sin parar. En un estudio con hombres adultos, hacer 40 o más se asoció con mucho menos riesgo cardíaco.',1],
- ['fcr','❤️','Pulsaciones en reposo','lpm','Medilas al despertarte durante 1 minuto. Si bajan con los meses, tu corazón está más en forma.',-1]
+ ['domin','🧗','Dominadas seguidas','reps','Desde brazos estirados hasta pasar el mentón por arriba de la barra, sin balancearte. Solo cuentan las completas.',[5,10,15,20]],
+ ['push','🫸','Flexiones seguidas','reps','Cuerpo recto, pecho casi al piso, sin parar. En un estudio con hombres adultos, hacer 40 o más se asoció con mucho menos riesgo cardíaco.',[20,35,50,70]],
+ ['hang','🤲','Colgarte de la barra','seg','El máximo tiempo colgado. Mide el agarre, uno de los mejores indicadores de salud a largo plazo.',[30,60,90,120]],
+ ['plank','📏','Plancha','seg','Antebrazos en el piso y cuerpo en línea recta. Se termina cuando la cadera cae.',[60,120,180,240]],
+ ['cooper','🏃','Test de Cooper (12 min)','km','En la cinta: corré o trotá 12 minutos lo más lejos que puedas y anotá los km que marca. Con eso calculo tu VO2 máx.',[2.2,2.5,2.75,3.0]]
 ];
+const MEDALS = [['🥉','Bronce'],['🥈','Plata'],['🥇','Oro'],['💎','Leyenda']];
+const tierOf = (v,t) => t.reduce((i,x,j)=>v>=x?j:i,-1);
+function medalLine(v,t,u){ const i = tierOf(v,t);
+  return (i>=0 ? `<b style="color:var(--gold)">${MEDALS[i][0]} ${MEDALS[i][1]}</b>` : 'Sin medalla todavía') + (i<t.length-1 ? ` · próxima ${MEDALS[i+1][0]} con ${fmt1(t[i+1])} ${u}` : ' · ¡nivel máximo!'); }
+// Fuerza relativa: 1RM estimado (fórmula de Epley) dividido tu peso
+const LIFTS = [['pbanca','🏋️','Press de banca',[0.75,1,1.25,1.5]],['sentb','🦵','Sentadilla',[1,1.25,1.5,2]],['pm','🏗️','Peso muerto',[1.25,1.5,2,2.5]]];
+function best1RM(id){ let m = 0; S.gym.forEach(g=>(g.ex||[]).filter(e=>e.id===id).forEach(e=>e.sets.forEach(x=>{ if(x.kg>0 && x.r>0 && x.r<=12) m = Math.max(m, x.kg*(1+x.r/30)); }))); return m; }
 const GYM_TIPS = [
  'Dejá 2 repeticiones "en el tanque": progresás sin lesionarte 🛡️',
  'Primero la técnica, después el peso 🎯',
@@ -1329,7 +1354,7 @@ function session(){
       <div class="tact"><button class="mini" data-a="g_addset" data-id="${id}">+ Serie</button>${sets.length>1?`<button class="mini" data-a="g_rmset" data-id="${id}">− Serie</button>`:''}<button class="mini" data-a="g_rest" data-v="${E.rest}">⏱ Descanso ${E.rest}s</button></div></div>`;
   }).join('');
   return `<div class="card dios"><b>${Dy.n} · ${Dy.t}</b><div class="mut" style="margin-top:4px">Anotá cada serie y tocá ✓. Si dejás el kg vacío, uso el de la vez anterior.</div>
-    <details class="det"><summary>🔥 Entrada en calor (5–8 min)</summary>${WARMUP.map(([e,n,r])=>`<div class="mv"><div style="font-size:20px">${e}</div><div class="t"><div>${n}</div></div><span class="mut">${r}</span></div>`).join('')}</details></div>
+    <details class="det"><summary>🔥 Entrada en calor (8–10 min) · tocá para ver cómo</summary>${warmupHtml()}</details></div>
   ${ex}
   ${Dy.cardio?`<div class="card"><b>${Dy.cardio[0]==='int'?'⚡ Cardio intenso':'🫀 Cardio'}</b><p class="mut" style="margin:6px 0 10px">${cardioTxt(Dy.cardio)}</p><button class="btn blue" data-a="g_cardioq" data-t="${Dy.cardio[0]}" data-v="${Dy.cardio[1]}">✓ Hice el cardio (${Dy.cardio[1]} min)</button></div>`:''}
   <div class="card"><input id="g-nota" placeholder="Nota (ej: dormí mal, me sentí fuerte)" maxlength="80" value="${esc(G.nota||'')}"><div class="stack"><button class="btn gold" data-a="g_finish">🏁 Terminar entreno +${XP.gym} XP</button><button class="ghost" data-a="g_cancel">Descartar entreno</button></div></div>`;
@@ -1348,19 +1373,23 @@ function gymPlan(){
     <b style="color:var(--ink)">🧘 Estabilidad:</b> core, equilibrio en una pierna, agarre y movilidad para moverte sin dolor muchos años.</p></div>
   <h2>Tu semana</h2><div class="card">${sched}</div>
   ${Z?`<div class="card"><b>❤️ Tus pulsaciones</b><p class="mut" style="margin:6px 0 0">Máximo estimado: ${Z.mx} lpm<br>Zona 2: <b style="color:var(--ink)">${Z.z2[0]}–${Z.z2[1]} lpm</b> (podés hablar, no cantar)<br>4×4 fuerte: <b style="color:var(--ink)">${Z.hi[0]}–${Z.hi[1]} lpm</b> (te cuesta decir más de 2 palabras)</p></div>`:'<div class="card"><p class="mut" style="margin:0">Cargá tu edad en Comida → 🎯 Objetivo y te calculo tus pulsaciones de cada zona.</p></div>'}
-  <h2>Entrada en calor (siempre)</h2><div class="card">${WARMUP.map(([e,n,r])=>`<div class="mv"><div style="font-size:20px">${e}</div><div class="t"><div>${n}</div></div><span class="mut">${r}</span></div>`).join('')}</div>
+  <h2>Entrada en calor (siempre)</h2><div class="card">${warmupHtml()}</div>
   ${R.map(d=>`<h2>${DAYS[d].n} · ${DAYS[d].t}</h2><div class="card">${DAYS[d].ex.map(id=>{ const E = EX[id]; return `<div class="mv"><div style="font-size:22px">${E.e}</div><div class="t"><div>${E.n}</div><span class="mut">${repTxt(E)} · ${E.cue}</span></div></div>`; }).join('')}</div>`).join('')}
   <div class="card"><b>📈 Cómo progresar</b><p class="mut" style="margin:6px 0 0">Doble progresión: elegí un peso con el que llegues al mínimo de reps dejando 2–3 en reserva. Cada vez sumá reps. Cuando hagas el máximo en todas las series, subí un poco el peso y volvé a empezar. Cada 6–8 semanas hacé una semana más liviana (mitad de series).</p></div>
   <div class="card"><b>⚠️ Antes de empezar</b><p class="mut" style="margin:6px 0 0">Si tenés alguna lesión, dolor, enfermedad o hace mucho que no entrenás, consultá a tu médico. Dolor punzante = pará y cambiá el ejercicio. Cansancio y ardor muscular = normal.</p></div>`;
 }
 function gymProg(){
-  const tests = TESTS.map(([k,e,n,u,d,dir])=>{
-    const hist = S.tests.filter(x=>x.k===k), last = hist[hist.length-1], prev = hist[hist.length-2];
-    const dl = last && prev ? last.v-prev.v : 0, good = dl*dir>0;
-    return `<div class="blk"><div style="display:flex;gap:10px;align-items:center"><div style="font-size:26px">${e}</div><div style="flex:1;min-width:0"><b>${n}</b><div class="mut">${last?`Último: <b style="color:var(--ink)">${fmt1(last.v)}</b> ${u} · ${fmtDay(last.date)}${prev&&dl?` <span class="${good?'pos':'neg'}">${dl>0?'▲':'▼'} ${fmt1(Math.abs(dl))}</span>`:''}`:'Todavía sin medir'}</div></div></div>
-      <details class="det"><summary>Cómo medirlo</summary><p class="mut" style="margin:6px 0 0">${d}</p></details>
+  const tests = TESTS.map(([k,e,n,u,d,t])=>{
+    const hist = S.tests.filter(x=>x.k===k), last = hist[hist.length-1], best = hist.length ? Math.max(...hist.map(x=>x.v)) : 0;
+    const vo2 = k==='cooper' && best ? ` · VO2 máx ≈ <b style="color:var(--ink)">${Math.round((best*1000-504.9)/44.73)}</b>` : '';
+    return `<div class="blk"><div style="display:flex;gap:10px;align-items:center"><div style="font-size:26px">${e}</div><div style="flex:1;min-width:0"><b>${n}</b>
+      <div class="mut">${last?`Récord: <b style="color:var(--ink)">${fmt1(best)}</b> ${u}${vo2} · último ${fmtDay(last.date)}<br>${medalLine(best,t,u)}`:`Todavía sin intentar · ${MEDALS[0][0]} con ${fmt1(t[0])} ${u}`}</div></div></div>
+      <details class="det"><summary>Cómo se hace</summary><p class="mut" style="margin:6px 0 0">${d}<br>${t.map((x,i)=>MEDALS[i][0]+' '+fmt1(x)).join(' · ')} ${u}</p></details>
       <div class="qfrow" style="margin:8px 0 0"><input id="tst-${k}" inputmode="decimal" placeholder="${u}" autocomplete="off"><button class="btn dim" style="width:auto" data-a="g_test" data-v="${k}">Guardar</button></div></div>`;
   }).join('');
+  const bw = latestWeight() || (S.nut.prof && S.nut.prof.peso) || 0;
+  const lifts = LIFTS.map(([id,e,n,t])=>{ const m = best1RM(id), r = bw ? m/bw : 0;
+    return `<div class="mv"><div style="font-size:22px">${e}</div><div class="t"><div><b>${n}</b></div><span class="mut">${m?`1RM estimado ${fmt0(m)} kg · ${fmt2(r)}× tu peso`:'Anotá series de este ejercicio'}</span></div>${m&&bw?`<span style="font-size:24px">${tierOf(r,t)>=0?MEDALS[tierOf(r,t)][0]:'·'}</span>`:''}</div>`; }).join('');
   const exs = Object.keys(EX).map(id=>{
     const E = EX[id], pts = S.gym.filter(g=>(g.ex||[]).some(e=>e.id===id)).map(g=>{ const s = g.ex.find(e=>e.id===id).sets; return {d:g.date, v:E.nokg ? Math.max(...s.map(x=>x.r)) : Math.max(...s.map(x=>x.kg||0))}; });
     if(!pts.length) return '';
@@ -1371,7 +1400,8 @@ function gymProg(){
   }).join('');
   const hist = S.gym.map(g=>({d:g.date, e:'💪', t:g.tipo, s:g.nota||''})).concat(S.cardio.map(c=>{ const x = CT.find(y=>y[0]===c.t)||CT[3]; return {d:c.date, e:x[1], t:x[2], s:c.min+' min'}; }))
     .sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0).slice(0,15);
-  return `<h2>🧪 Tests de longevidad · 1 vez por mes</h2><div class="card">${tests}</div>
+  return `<h2>🏆 Tu nivel de fuerza</h2><div class="card">${lifts}<p class="mut" style="margin:8px 0 0">Se calcula solo con tus series: cuánto podrías levantar 1 vez, comparado con tu peso. ${LIFTS.map(([,,n,t])=>n+': '+t.map((x,i)=>MEDALS[i][0]+fmt2(x)+'×').join(' ')).join(' · ')}</p></div>
+  <h2>🎯 Desafíos · probalos 1 vez por mes</h2><div class="card">${tests}</div>
   <h2>Tu fuerza</h2><div class="card">${exs || '<p class="mut" style="margin:0">Terminá tu primer entreno y acá vas a ver cómo subís de peso.</p>'}</div>
   <h2>Historial · ${S.gym.length+S.cardio.length}</h2><div class="card">${hist.length ? hist.map(h=>`<div class="mv"><div style="font-size:22px">${h.e}</div><div class="t"><div><b>${esc(h.t)}</b></div><span class="mut">${fmtDay(h.d)}${h.s?' · '+esc(h.s):''}</span></div></div>`).join('') : '<p class="mut" style="margin:0">Todavía no hay entrenos.</p>'}</div>`;
 }
@@ -1420,6 +1450,14 @@ const FIT = {
   n_wdel: b => { if(!confirm('¿Borrar este pesaje?')) return false; delete S.nut.w[b.dataset.id]; save(); },
   n_tdee: () => { const A = adaptiveTDEE(); if(!A) return false; S.nut.tdee = A.tdee; save(); toast('📈 Objetivo ajustado a tu gasto real'); },
   n_tdeereset: () => { S.nut.tdee = 0; save(); },
+  n_saveplato: b => { const m = b.dataset.m, items = (S.nut.log[dkey()]||[]).filter(x=>x.m===m); if(items.length<2) return false;
+    const n = (prompt('Nombre del plato (ej: Avena con banana)')||'').trim(); if(!n) return false;
+    S.nut.platos.unshift({id:'p_'+uid(), n:n.slice(0,40), e:items[0].e||'🍲', items:items.map(({id,m,...r})=>r)}); save(); toast('⭐ Plato guardado en "Mis platos"'); },
+  n_plato: b => { const P = S.nut.platos.find(x=>x.id===b.dataset.id); if(!P || !nm) return false;
+    const t = dkey(), L = S.nut.log[t] = S.nut.log[t]||[], first = !L.some(e=>e.m===nm), q = nqty, r = v => Math.round((v||0)*q*10)/10;
+    P.items.forEach(it=>L.push(Object.assign({}, it, {id:uid(), m:nm, q:(it.q||1)*q, k:Math.round(it.k*q), p:r(it.p), c:r(it.c), f:r(it.f), fb:r(it.fb)})));
+    afterLog(first, P.e+' '+P.n); },
+  n_delplato: b => { if(!confirm('¿Borrar este plato guardado?')) return false; S.nut.platos = S.nut.platos.filter(x=>x.id!==b.dataset.id); save(); },
   g_tab: b => { gtab = b.dataset.v; window.scrollTo(0,0); },
   g_dias: b => { S.gp.dias = Number(b.dataset.v); gday = ''; save(); },
   g_day: b => { gday = b.dataset.v; },
@@ -1453,7 +1491,12 @@ const FIT = {
     const t = dkey(), first = !S.cardio.some(c=>c.date===t); S.cardio.push({id:uid(), date:t, t:ctype, min});
     const x = CT.find(c=>c[0]===ctype); if(first) addXP(XP.cardio, x[1]+' '+x[2]+' · '+min+' min · +'+XP.cardio+' XP'); else { toast(x[1]+' Guardado'); checkBadges(); save(); } },
   g_test: b => { const k = b.dataset.v, v = parseNum($('#tst-'+k).value); if(!(v>=0) || $('#tst-'+k).value.trim()===''){ toast('Poné el resultado'); return false; }
-    S.tests.push({id:uid(), date:dkey(), k, v}); toast('🧪 Guardado'); checkBadges(); save(); }
+    const T0 = TESTS.find(x=>x[0]===k), prevBest = Math.max(-1,...S.tests.filter(x=>x.k===k).map(x=>x.v));
+    S.tests.push({id:uid(), date:dkey(), k, v});
+    const ti = tierOf(v,T0[5]), pi = tierOf(prevBest,T0[5]);
+    if(ti>pi && ti>=0) popup({e:MEDALS[ti][0], t:'¡Medalla de '+MEDALS[ti][1]+'!', d:T0[2]+': '+fmt1(v)+' '+T0[3]});
+    else toast(v>prevBest && prevBest>=0 ? '🔥 ¡Nuevo récord!' : '🎯 Guardado');
+    checkBadges(); save(); }
 };
 
 /* ===== Tarjetas de Inicio: Comida y Gym ===== */
