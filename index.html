@@ -255,7 +255,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = 27, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
+const APP_VERSION = 28, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
 
 /* ===== Utilidades ===== */
 const $ = s => document.querySelector(s);
@@ -990,6 +990,8 @@ const FOODS = [
  ['fernet','🥃','Fernet con coca','1 vaso (300 ml)',300,210,0,27,0,0,'beb',0,'r'],
  ['chocolate','🍫','Chocolate amargo 70%','2 cuadraditos (20 g)',20,120,1.6,9,8.5,2.2,'dul',1],
  ['alfajor','🍪','Alfajor','1 unidad (50 g)',50,230,3,32,10,1,'dul'],
+ ['miel','🍯','Miel','1 cda (21 g)',21,64,0,17,0,0,'dul'],
+ ['azucar','🧂','Azúcar','1 cdita (5 g)',5,20,0,5,0,0,'dul'],
  ['ddl','🍯','Dulce de leche','1 cda (20 g)',20,63,1.4,11,1.5,0,'dul'],
  ['galletitas','🍪','Galletitas dulces','4 unidades (40 g)',40,190,2.5,28,7.5,0.8,'dul'],
  ['helado','🍦','Helado','1 bocha (80 g)',80,170,3,20,9,0,'dul'],
@@ -1160,18 +1162,27 @@ function addPanel(k){
      <button class="btn dim" data-a="n_custom">Guardar y agregar</button></div></details></div>`;
 }
 /* ===== Editor de recetas: antes de agregar, sacás ingredientes o cambiás cantidades ===== */
-let rx = null;   // {src, id, n, e, items:[{...ingrediente, base, on}]}
-function openRecipe(src, R){ rx = {src, id:R.id, n:R.n, e:R.e, items:R.items.map(it=>Object.assign({}, it, {base:it.q||1, q:(it.q||1)*nqty, on:true}))}; }
+let rx = null, rxq = '';   // {src, id, n, e, items:[{...ingrediente, base, on}]} · rxq = búsqueda de ingrediente
+function openRecipe(src, R){ rxq = ''; rx = {src, id:R.id, n:R.n, e:R.e, items:R.items.map(it=>Object.assign({}, it, {base:it.q||1, q:(it.q||1)*nqty, on:true}))}; }
 const scaled = it => { const f = it.q/it.base, r = v => Math.round((v||0)*f*10)/10; return Object.assign({}, it, {k:Math.round(it.k*f), p:r(it.p), c:r(it.c), f:r(it.f), fb:r(it.fb)}); };
+function rxResults(){
+  const q = norm(rxq.trim());
+  const l = q ? allFoods().filter(x=>norm(x.n).includes(q)) : S.nut.recent.map(foodById).filter(Boolean).concat(['huevo','banana','aceite','queso','palta','pancasero'].map(foodById)).filter((x,i,a)=>x && a.indexOf(x)===i);
+  if(!l.length) return '<p class="mut" style="margin:6px 2px 0">No lo encontré. Podés crearlo en "⭐ Crear alimento propio" y después sumarlo.</p>';
+  return (q?'':'<div class="mut" style="margin:6px 2px 4px">Sugeridos:</div>')+l.slice(0,6).map(x=>`<button class="fr" data-a="rx_addf" data-id="${x.id}" style="background:var(--card)"><span style="font-size:22px">${esc(x.e)}</span><span class="t"><b>${esc(x.n)}</b><small>${esc(x.u)} · ${fmt0(x.k)} kcal · ${fmt0(x.p)} g prot</small></span><span class="xp">+</span></button>`).join('');
+}
 function recipeEditor(){
   const its = rx.items.map(scaled), on = its.filter((x,i)=>rx.items[i].on), sum = k => on.reduce((a,x)=>a+x[k],0);
   return `<div class="card" id="rx-box" style="background:var(--bg2);margin-top:8px">
    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>${rx.e} ${esc(rx.n)}</b><button class="ghost" data-a="rx_close">✕</button></div>
-   <div class="mut" style="margin:2px 0 8px">Tocá ✓ para sacar un ingrediente y usá − / + para cambiar la cantidad.</div>
+   <div class="mut" style="margin:2px 0 8px">Es una receta guía: tocá ✓ para sacar un ingrediente, usá − / + para la cantidad y sumá lo que quieras abajo.</div>
    ${its.map((x,i)=>{ const o = rx.items[i].on;
      return `<div class="mv" style="${o?'':'opacity:.4'}"><button class="ck2" data-a="rx_tog" data-i="${i}" style="${o?'background:var(--green);border-color:var(--green);color:#0d2a11':''}" aria-label="${o?'Sacar':'Volver a poner'} ${esc(x.n)}">✓</button>
        <div style="font-size:20px">${esc(x.e)}</div><div class="t"><div style="white-space:normal">${esc(x.n)}</div><span class="mut">${qtyLabel(x.q)} × ${esc(x.u||'porción')} · ${fmt0(x.k)} kcal</span></div>
        <button class="ib" data-a="rx_q" data-i="${i}" data-d="-0.5" ${o&&x.q>0.5?'':'disabled'} aria-label="Menos">−</button><button class="ib" data-a="rx_q" data-i="${i}" data-d="0.5" ${o?'':'disabled'} aria-label="Más">+</button></div>`; }).join('')}
+   <div class="det" style="background:var(--card)"><b style="font-size:14px">➕ Agregar ingrediente</b>
+     <input id="rx-q" placeholder="🔎 Buscar (ej: queso, miel, palta)" value="${esc(rxq)}" autocomplete="off" style="margin-top:8px">
+     <div id="rx-res" style="margin-top:6px">${rxResults()}</div></div>
    <div class="mut" style="text-align:center;margin:10px 0">${fmt0(sum('k'))} kcal · ${fmt0(sum('p'))} g prot · ${fmt0(sum('c'))} g carbos · ${fmt0(sum('f'))} g grasas</div>
    <button class="btn" data-a="rx_add" ${on.length?'':'disabled'}>Agregar a ${MEAL_LABEL[nm]||'la comida'}</button>
    <button class="btn dim" data-a="rx_save" style="margin-top:8px" ${on.length?'':'disabled'}>⭐ ${rx.src==='p'?'Guardar cambios en mi plato':'Guardar mi versión'}</button></div>`;
@@ -1539,7 +1550,12 @@ const FIT = {
     S.nut.platos.unshift({id:'p_'+uid(), n:n.slice(0,40), e:items[0].e||'🍲', items:items.map(({id,m,...r})=>r)}); save(); toast('⭐ Plato guardado en "Mis platos"'); },
   n_plato: b => { const P = S.nut.platos.find(x=>x.id===b.dataset.id); if(!P || !nm) return false; openRecipe('p', P); setTimeout(()=>{ const el = $('#rx-box'); if(el) el.scrollIntoView({block:'center',behavior:'smooth'}); },30); },
   n_recipe: b => { const R = RECIPES.find(x=>x.id===b.dataset.id); if(!R || !nm) return false; openRecipe('r', R); setTimeout(()=>{ const el = $('#rx-box'); if(el) el.scrollIntoView({block:'center',behavior:'smooth'}); },30); },
-  rx_close: () => { rx = null; },
+  rx_close: () => { rx = null; rxq = ''; },
+  rx_addf: b => { const x = foodById(b.dataset.id); if(!x || !rx) return false;
+    const ex = rx.items.find(i=>i.fid===x.id);
+    if(ex){ ex.on = true; ex.q += ex.base; toast('➕ Un poco más de '+x.n); }
+    else { rx.items.push({fid:x.id, n:x.n, e:x.e, u:x.u, q:1, base:1, on:true, k:x.k, p:x.p, c:x.c, f:x.f, fb:x.fb||0, col:x.col||'', pl:x.pl?x.id:''}); toast('➕ '+x.n+' agregado'); }
+    rxq = ''; setTimeout(()=>{ const el = $('#rx-box'); if(el) el.scrollIntoView({block:'center'}); },30); },
   rx_tog: b => { const it = rx.items[Number(b.dataset.i)]; it.on = !it.on; },
   rx_q: b => { const it = rx.items[Number(b.dataset.i)]; it.q = Math.max(0.5, Math.round((it.q+Number(b.dataset.d))*2)/2); },
   rx_add: () => { const its = rx.items.filter(x=>x.on).map(scaled); if(!its.length || !nm) return false;
@@ -2108,6 +2124,7 @@ document.addEventListener('input', e=>{
   const el = e.target;
   if(el.id==='qd') qd = el.value; if(el.id==='hq-amt') hqA = el.value;
   if(el.id==='nf-q'){ nq = el.value; const r = $('#nf-res'); if(r) r.innerHTML = foodResults(); }
+  if(el.id==='rx-q'){ rxq = el.value; const r = $('#rx-res'); if(r) r.innerHTML = rxResults(); }
   if(el.id==='g-nota' && S.gd){ S.gd.nota = el.value; save(); }
   if(el.dataset.gs && S.gd){ const [id,i,f] = el.dataset.gs.split('|'), s = S.gd.sets[id] && S.gd.sets[id][Number(i)]; if(s){ s[f] = el.value; save(); } }
 });
