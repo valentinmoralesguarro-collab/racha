@@ -255,7 +255,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = 25, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
+const APP_VERSION = 26, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
 
 /* ===== Utilidades ===== */
 const $ = s => document.querySelector(s);
@@ -955,6 +955,7 @@ const FOODS = [
  ['avena','🌾','Avena','½ taza (40 g)',40,150,5,27,2.7,4,'car',1],
  ['granola','🥣','Granola','½ taza (50 g)',50,230,5,32,9,3.5,'car',1],
  ['pan','🥖','Pan francés','1 mignon (50 g)',50,135,4.5,27,1,1.2,'car',1],
+ ['pancasero','🍞','Pan casero','2 rebanadas (70 g)',70,190,6,36,2.5,1.5,'car',1],
  ['panint','🍞','Pan integral','2 rebanadas (60 g)',60,150,7,25,2,4,'car',1],
  ['lentejas','🫘','Lentejas cocidas','1 mano ahuecada (150 g)',150,175,13,30,0.6,12,'car',1],
  ['garbanzos','🫘','Garbanzos cocidos','1 mano ahuecada (150 g)',150,245,13,41,4,11,'car',1],
@@ -997,10 +998,10 @@ const FOODS = [
 // Recetas de la app: se arman con los alimentos de arriba, así calorías y proteínas salen solas.
 // [id, comida, emoji, nombre, cómo se hace, ingredientes [id de alimento, porciones]]
 const RECIPES = [
- ['r_tostahuevo','des','🍳','Tostadas con huevo y oliva','2 tostadas de pan integral, 2 huevos a la plancha o revueltos, un chorrito de aceite de oliva y sal.',[['panint',1],['huevo',2],['aceite',0.5]]],
+ ['r_tostahuevo','des','🍳','Tostadas con huevo y oliva','2 tostadas de pan casero, 2 huevos a la plancha o revueltos, un chorrito de aceite de oliva y sal.',[['pancasero',1],['huevo',2],['aceite',0.5]]],
  ['r_yogavena','des','🥣','Yogur griego con avena y banana','1 pote de yogur griego, ½ taza de avena y 1 banana en rodajas.',[['yogur',1],['avena',1],['banana',1]]],
  ['r_avenacocida','des','🥣','Avena cocida con banana y maní','Avena cocida en un vaso de leche, con banana en rodajas y 1 cda de pasta de maní arriba.',[['avena',1],['leche',1],['banana',1],['pmani',1]]],
- ['r_revuelto','des','🥑','Revuelto de 3 huevos con palta','3 huevos revueltos, 2 tostadas integrales y media palta pisada.',[['huevo',3],['panint',1],['palta',1]]],
+ ['r_revuelto','des','🥑','Revuelto de 3 huevos con palta','3 huevos revueltos, 2 tostadas de pan casero y media palta pisada.',[['huevo',3],['pancasero',1],['palta',1]]],
  ['r_licuado','des','🥤','Licuado proteico','Licuá 1 scoop de proteína, 1 vaso de leche, 1 banana y 2 cdas de avena. Ideal después del gym.',[['whey',1],['leche',1],['banana',1],['avena',0.5]]],
  ['r_garbapollo','alm','🫘','Garbanzos salteados con pollo','Salteá cebolla y morrón en aceite de oliva, sumá pollo en cubos y garbanzos cocidos, y al final un puño de espinaca. Comino y pimentón quedan bárbaro.',[['garbanzos',1],['pollo',1],['cebolla',1],['morron',1],['espinaca',1],['aceite',1]]],
  ['r_lentarroz','alm','🍛','Lentejas con arroz y huevo','Lentejas y arroz (juntos son proteína completa), con 2 huevos duros o a la plancha y tomate.',[['lentejas',1],['arroz',1],['huevo',2],['tomate',1]]],
@@ -1011,11 +1012,11 @@ const RECIPES = [
  ['r_merluza','cen','🐟','Merluza al horno con papas','Filet de merluza al horno con limón, papas al horno y ensalada.',[['merluza',1],['papa',1],['ensalada',1],['aceite',1]]],
  ['r_guiso','cen','🍲','Guiso de lentejas con carne','Lentejas con carne magra, zapallo, zanahoria, cebolla y morrón. Ideal para hacer de más y congelar.',[['lentejas',1.5],['bife',0.5],['zapallo',1],['zanahoria',1],['cebolla',1],['morron',1]]],
  ['r_tortilla','cen','🥔','Tortilla de papas','Tortilla de papa y cebolla con 3 huevos, cocida con poco aceite. Con ensalada al lado.',[['huevo',3],['papa',1],['cebolla',1],['aceite',1],['ensalada',1]]],
- ['r_sandatun','cen','🥪','Sándwich de atún y huevo','Pan integral con atún, huevo duro, tomate y hojas verdes.',[['panint',1],['atun',1],['huevo',1],['tomate',0.5],['ensalada',0.5]]],
- ['r_matericota','mer','🧉','Mate con tostadas y ricota','Un termo de mate con 2 tostadas integrales con ricota.',[['mate',1],['panint',1],['ricota',1]]],
+ ['r_sandatun','cen','🥪','Sándwich de atún y huevo','Pan casero con atún, huevo duro, tomate y hojas verdes.',[['pancasero',1],['atun',1],['huevo',1],['tomate',0.5],['ensalada',0.5]]],
+ ['r_matericota','mer','🧉','Mate con tostadas y ricota','Un termo de mate con 2 tostadas de pan casero con ricota.',[['mate',1],['pancasero',1],['ricota',1]]],
  ['r_yoggranola','mer','🍓','Yogur con granola y frutillas','1 pote de yogur con media taza de granola y frutillas.',[['yogur',1],['granola',0.5],['frutillas',1]]],
  ['r_bananamani','sna','🍌','Banana con pasta de maní','1 banana con 1 cda de pasta de maní. Rápido antes del gym.',[['banana',1],['pmani',1]]],
- ['r_hummus','sna','🫘','Hummus con bastones','Hummus de garbanzos (garbanzos pisados con aceite de oliva, limón y ajo) con bastones de zanahoria y una tostada.',[['garbanzos',0.5],['aceite',0.5],['zanahoria',1],['panint',0.5]]],
+ ['r_hummus','sna','🫘','Hummus con bastones','Hummus de garbanzos (garbanzos pisados con aceite de oliva, limón y ajo) con bastones de zanahoria y una tostada.',[['garbanzos',0.5],['aceite',0.5],['zanahoria',1],['pancasero',0.5]]],
  ['r_garbacrocantes','sna','🫘','Garbanzos crocantes','Garbanzos cocidos, secos, con aceite, sal y pimentón: 20–25 min al horno fuerte. Crocantes como snack.',[['garbanzos',1],['aceite',0.5]]],
  ['r_huevosfruta','sna','🥚','Huevos duros y una fruta','2 huevos duros y una manzana. Lo podés llevar a cualquier lado.',[['huevo',2],['manzana',1]]],
  ['r_frutossecos','sna','🌰','Puñadito de frutos secos y mandarinas','Un puñadito de almendras y 2 mandarinas.',[['almendras',1],['mandarina',1]]]
