@@ -255,7 +255,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = 24, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
+const APP_VERSION = 25, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
 
 /* ===== Utilidades ===== */
 const $ = s => document.querySelector(s);
@@ -896,7 +896,7 @@ function informes(){
    · Longevidad: proteína primero, fibra, 30 plantas distintas por semana
    ===================================================================== */
 const NMEALS = [['des','🍳','Desayuno'],['alm','🍝','Almuerzo'],['mer','🧉','Merienda'],['cen','🍲','Cena'],['sna','🍎','Snacks']];
-const FCATS = [['rec','🕘 Recientes'],['pla','🍲 Mis platos'],['pro','🍗 Proteínas'],['lac','🥚 Lácteos y huevos'],['ver','🥦 Verduras'],['fru','🍎 Frutas'],['car','🍚 Carbos y legumbres'],['gra','🥑 Grasas'],['arg','🧉 Clásicos'],['beb','🥤 Bebidas'],['dul','🍫 Dulces'],['mia','⭐ Mías']];
+const FCATS = [['rec','🕘 Recientes'],['rcp','📖 Recetas'],['pla','🍲 Mis platos'],['pro','🍗 Proteínas'],['lac','🥚 Lácteos y huevos'],['ver','🥦 Verduras'],['fru','🍎 Frutas'],['car','🍚 Carbos y legumbres'],['gra','🥑 Grasas'],['arg','🧉 Clásicos'],['beb','🥤 Bebidas'],['dul','🍫 Dulces'],['mia','⭐ Mías']];
 const QTY = [[0.5,'½'],[1,'1'],[1.5,'1½'],[2,'2'],[3,'3']];
 const HAND_SHORT = {mano_p:'Palma prot.',mano_v:'Puño verdura',mano_c:'Mano carbos',mano_g:'Pulgar grasa'};
 function foodCol(k,g){ const d = g ? k/g : 1.5; return d<1 ? 'v' : d<2.4 ? 'a' : 'r'; }
@@ -994,6 +994,33 @@ const FOODS = [
  ['helado','🍦','Helado','1 bocha (80 g)',80,170,3,20,9,0,'dul'],
  ['papitas','🍟','Papas fritas de paquete','1 bolsita (40 g)',40,215,2.5,21,14,1.5,'dul']
 ].map(([id,e,n,u,g,k,p,c,f,fb,cat,pl,col])=>({id,e,n,u,g,k,p,c,f,fb,cat,pl:!!pl,col:col||foodCol(k,g)}));
+// Recetas de la app: se arman con los alimentos de arriba, así calorías y proteínas salen solas.
+// [id, comida, emoji, nombre, cómo se hace, ingredientes [id de alimento, porciones]]
+const RECIPES = [
+ ['r_tostahuevo','des','🍳','Tostadas con huevo y oliva','2 tostadas de pan integral, 2 huevos a la plancha o revueltos, un chorrito de aceite de oliva y sal.',[['panint',1],['huevo',2],['aceite',0.5]]],
+ ['r_yogavena','des','🥣','Yogur griego con avena y banana','1 pote de yogur griego, ½ taza de avena y 1 banana en rodajas.',[['yogur',1],['avena',1],['banana',1]]],
+ ['r_avenacocida','des','🥣','Avena cocida con banana y maní','Avena cocida en un vaso de leche, con banana en rodajas y 1 cda de pasta de maní arriba.',[['avena',1],['leche',1],['banana',1],['pmani',1]]],
+ ['r_revuelto','des','🥑','Revuelto de 3 huevos con palta','3 huevos revueltos, 2 tostadas integrales y media palta pisada.',[['huevo',3],['panint',1],['palta',1]]],
+ ['r_licuado','des','🥤','Licuado proteico','Licuá 1 scoop de proteína, 1 vaso de leche, 1 banana y 2 cdas de avena. Ideal después del gym.',[['whey',1],['leche',1],['banana',1],['avena',0.5]]],
+ ['r_garbapollo','alm','🫘','Garbanzos salteados con pollo','Salteá cebolla y morrón en aceite de oliva, sumá pollo en cubos y garbanzos cocidos, y al final un puño de espinaca. Comino y pimentón quedan bárbaro.',[['garbanzos',1],['pollo',1],['cebolla',1],['morron',1],['espinaca',1],['aceite',1]]],
+ ['r_lentarroz','alm','🍛','Lentejas con arroz y huevo','Lentejas y arroz (juntos son proteína completa), con 2 huevos duros o a la plancha y tomate.',[['lentejas',1],['arroz',1],['huevo',2],['tomate',1]]],
+ ['r_milapure','alm','🥩','Milanesa al horno con puré y ensalada','1 milanesa al horno, puré de 1 papa y ensalada de lechuga y tomate con aceite de oliva.',[['mila',1],['papa',1],['ensalada',1],['tomate',1],['aceite',0.5]]],
+ ['r_fideospollo','alm','🍝','Fideos con pollo y salsa','1 plato de fideos con pollo en cubos, salsa de tomate natural y queso rallado.',[['fideos',1],['pollo',1],['tomate',1],['rallado',1]]],
+ ['r_arrozpollo','alm','🍚','Arroz con pollo','Arroz con pata-muslo, morrón, cebolla y zanahoria. Clásico de domingo, rinde para el tupper.',[['arroz',1.5],['muslo',1],['morron',1],['cebolla',1],['zanahoria',1],['aceite',0.5]]],
+ ['r_bifebatata','cen','🥩','Bife con batatas al horno','1 bife magro a la plancha, batata al horno con aceite de oliva y ensalada.',[['bife',1],['batata',1.5],['ensalada',1],['aceite',1]]],
+ ['r_merluza','cen','🐟','Merluza al horno con papas','Filet de merluza al horno con limón, papas al horno y ensalada.',[['merluza',1],['papa',1],['ensalada',1],['aceite',1]]],
+ ['r_guiso','cen','🍲','Guiso de lentejas con carne','Lentejas con carne magra, zapallo, zanahoria, cebolla y morrón. Ideal para hacer de más y congelar.',[['lentejas',1.5],['bife',0.5],['zapallo',1],['zanahoria',1],['cebolla',1],['morron',1]]],
+ ['r_tortilla','cen','🥔','Tortilla de papas','Tortilla de papa y cebolla con 3 huevos, cocida con poco aceite. Con ensalada al lado.',[['huevo',3],['papa',1],['cebolla',1],['aceite',1],['ensalada',1]]],
+ ['r_sandatun','cen','🥪','Sándwich de atún y huevo','Pan integral con atún, huevo duro, tomate y hojas verdes.',[['panint',1],['atun',1],['huevo',1],['tomate',0.5],['ensalada',0.5]]],
+ ['r_matericota','mer','🧉','Mate con tostadas y ricota','Un termo de mate con 2 tostadas integrales con ricota.',[['mate',1],['panint',1],['ricota',1]]],
+ ['r_yoggranola','mer','🍓','Yogur con granola y frutillas','1 pote de yogur con media taza de granola y frutillas.',[['yogur',1],['granola',0.5],['frutillas',1]]],
+ ['r_bananamani','sna','🍌','Banana con pasta de maní','1 banana con 1 cda de pasta de maní. Rápido antes del gym.',[['banana',1],['pmani',1]]],
+ ['r_hummus','sna','🫘','Hummus con bastones','Hummus de garbanzos (garbanzos pisados con aceite de oliva, limón y ajo) con bastones de zanahoria y una tostada.',[['garbanzos',0.5],['aceite',0.5],['zanahoria',1],['panint',0.5]]],
+ ['r_garbacrocantes','sna','🫘','Garbanzos crocantes','Garbanzos cocidos, secos, con aceite, sal y pimentón: 20–25 min al horno fuerte. Crocantes como snack.',[['garbanzos',1],['aceite',0.5]]],
+ ['r_huevosfruta','sna','🥚','Huevos duros y una fruta','2 huevos duros y una manzana. Lo podés llevar a cualquier lado.',[['huevo',2],['manzana',1]]],
+ ['r_frutossecos','sna','🌰','Puñadito de frutos secos y mandarinas','Un puñadito de almendras y 2 mandarinas.',[['almendras',1],['mandarina',1]]]
+].map(([id,m,e,n,d,i])=>({id,m,e,n,d,items:i.map(([fid,q])=>{ const x = FOODS.find(f=>f.id===fid), r = v => Math.round((v||0)*q*10)/10;
+  return {fid, n:x.n, e:x.e, u:x.u, q, k:Math.round(x.k*q), p:r(x.p), c:r(x.c), f:r(x.f), fb:r(x.fb), col:x.col, pl:x.pl?x.id:''}; })}));
 const ACT = [['sed','Sedentario · trabajo sentado, poco movimiento',1.2],['lig','Liviano · entrenás 1–3 días',1.375],['mod','Moderado · entrenás 3–5 días',1.55],['alt','Muy activo · 6–7 días o trabajo físico',1.725]];
 // [id, texto, ajuste de calorías, gramos de proteína por kg]
 const OBJ = [['bajar','Bajar grasa · ~0,5 kg por semana',-0.2,2.0],['suave','Bajar de a poco',-0.1,1.8],['mant','Mantener y recomponer',0,1.6],['subir','Ganar músculo de a poco',0.1,1.8]];
@@ -1131,9 +1158,19 @@ function addPanel(k){
      <label class="mut" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="nc-pl" style="width:auto"> Es una planta (verdura, fruta, legumbre, semilla…)</label>
      <button class="btn dim" data-a="n_custom">Guardar y agregar</button></div></details></div>`;
 }
+const MEAL_LABEL = {des:'Desayuno',alm:'Almuerzo',cen:'Cena',mer:'Merienda',sna:'Snack'};
+const foodRow = x => `<button class="fr" data-a="n_add" data-id="${x.id}"><span style="font-size:24px">${esc(x.e)}</span><span class="t"><b>${esc(x.n)}</b><small>${nqty===1?'':qtyLabel(nqty)+' × '}${esc(x.u)} · ${fmt0(x.k*nqty)} kcal · ${fmt0(x.p*nqty)} g prot</small></span><span class="dot ${x.col}"></span><span class="xp">+</span></button>`;
+function recipeRow(R){ const sum = k => R.items.reduce((a,i)=>a+i[k],0)*nqty;
+  return `<button class="fr" data-a="n_recipe" data-id="${R.id}"><span style="font-size:24px">${R.e}</span><span class="t"><b>${esc(R.n)}</b><small>${nqty===1?'':qtyLabel(nqty)+' × '}${fmt0(sum('k'))} kcal · ${fmt0(sum('p'))} g prot · ${fmt0(sum('c'))} g carbos</small><small style="white-space:normal;margin-top:2px">${esc(R.d)}</small></span><span class="xp">+</span></button>`; }
+function recipesList(q){
+  const order = {des:['des','mer','sna','alm','cen'], mer:['mer','sna','des','alm','cen'], sna:['sna','mer','des','alm','cen'], alm:['alm','cen','sna','mer','des'], cen:['cen','alm','sna','mer','des']}[nm] || ['des','alm','cen','mer','sna'];
+  const list = RECIPES.filter(R=>!q || norm(R.n+' '+R.d).includes(q));
+  return order.map(m=>{ const g = list.filter(R=>R.m===m); return g.length ? (q?'':`<div class="mut" style="margin:8px 2px 4px;font-weight:800">${MEAL_LABEL[m]}</div>`)+g.map(recipeRow).join('') : ''; }).join('');
+}
 function foodResults(){
   const q = norm(nq.trim()); let l;
-  if(q) l = allFoods().filter(x=>x.cat!=='mano' && norm(x.n).includes(q));
+  if(q){ const rq = recipesList(q); l = allFoods().filter(x=>x.cat!=='mano' && norm(x.n).includes(q)); if(rq) return rq + (l.length ? l.slice(0,40).map(foodRow).join('') : ''); }
+  else if(ncat==='rcp') return recipesList('') + '<p class="mut" style="margin:8px 2px 0">¿Tenés una receta tuya? Anotá sus ingredientes en una comida y tocá "⭐ Guardar como plato". Queda en 🍲 Mis platos.</p>';
   else if(ncat==='rec') l = S.nut.recent.map(foodById).filter(Boolean);
   else if(ncat==='pla'){
     if(!S.nut.platos.length) return '<p class="mut" style="margin:6px 2px">Todavía no guardaste platos. Anotá los ingredientes de una comida (ej: avena + banana + leche) y tocá "⭐ Guardar como plato" debajo de esa comida.</p>';
@@ -1143,7 +1180,7 @@ function foodResults(){
   else if(ncat==='mia') l = S.nut.custom;
   else l = FOODS.filter(x=>x.cat===ncat);
   if(!l.length) return `<p class="mut" style="margin:6px 2px">${q ? 'No lo encontré. Usá "Rápido" o crealo abajo 👇' : ncat==='rec' ? 'Acá van a aparecer los que más usás. Buscá o elegí una categoría 👆' : 'Todavía no creaste alimentos propios.'}</p>`;
-  return l.slice(0,40).map(x=>`<button class="fr" data-a="n_add" data-id="${x.id}"><span style="font-size:24px">${esc(x.e)}</span><span class="t"><b>${esc(x.n)}</b><small>${nqty===1?'':qtyLabel(nqty)+' × '}${esc(x.u)} · ${fmt0(x.k*nqty)} kcal · ${fmt0(x.p*nqty)} g prot</small></span><span class="dot ${x.col}"></span><span class="xp">+</span></button>`).join('');
+  return l.slice(0,40).map(foodRow).join('');
 }
 function logFood(meal, x, q){
   const t = dkey(), L = S.nut.log[t] = S.nut.log[t]||[], firstMeal = !L.some(e=>e.m===meal), r = v => Math.round((v||0)*q*10)/10;
@@ -1447,7 +1484,7 @@ function tickRest(){
 /* Acciones de Comida y Gym (las llama el manejador de clics). Devolver false = no redibujar. */
 const FIT = {
   n_tab: b => { ntab = b.dataset.v; nm = ''; window.scrollTo(0,0); },
-  n_open: b => { nm = b.dataset.m; nq = ''; ph = null; nqty = 1; ncat = S.nut.recent.length ? 'rec' : 'pro'; setTimeout(()=>{ const el = $('#meal-'+nm); if(el) el.scrollIntoView({block:'start',behavior:'smooth'}); },30); },
+  n_open: b => { nm = b.dataset.m; nq = ''; ph = null; nqty = 1; ncat = S.nut.recent.length ? 'rec' : 'rcp'; setTimeout(()=>{ const el = $('#meal-'+nm); if(el) el.scrollIntoView({block:'start',behavior:'smooth'}); },30); },
   n_close: () => { nm = ''; nq = ''; ph = null; },
   h_food: () => { view = 'comida'; ntab = 'hoy'; FIT.n_open({dataset:{m:mealNow()}}); },
   n_aikey: () => { const k = $('#ai-key').value.trim(); if(!/^(sk-ant-|AIza|AQ\.)/.test(k) || k.length<20){ toast('Esa no parece una clave de Gemini (AIza… o AQ.…) ni de Claude (sk-ant-…)'); return false; } S.aiKey = k; save(); toast('📷 Fotos activadas en todos tus dispositivos'); },
@@ -1486,6 +1523,10 @@ const FIT = {
     const t = dkey(), L = S.nut.log[t] = S.nut.log[t]||[], first = !L.some(e=>e.m===nm), q = nqty, r = v => Math.round((v||0)*q*10)/10;
     P.items.forEach(it=>L.push(Object.assign({}, it, {id:uid(), m:nm, q:(it.q||1)*q, k:Math.round(it.k*q), p:r(it.p), c:r(it.c), f:r(it.f), fb:r(it.fb)})));
     afterLog(first, P.e+' '+P.n); },
+  n_recipe: b => { const R = RECIPES.find(x=>x.id===b.dataset.id); if(!R || !nm) return false;
+    const t = dkey(), L = S.nut.log[t] = S.nut.log[t]||[], first = !L.some(e=>e.m===nm), q = nqty, r = v => Math.round((v||0)*q*10)/10;
+    R.items.forEach(it=>L.push(Object.assign({}, it, {id:uid(), m:nm, q:it.q*q, k:Math.round(it.k*q), p:r(it.p), c:r(it.c), f:r(it.f), fb:r(it.fb)})));
+    afterLog(first, R.e+' '+R.n); },
   n_delplato: b => { if(!confirm('¿Borrar este plato guardado?')) return false; S.nut.platos = S.nut.platos.filter(x=>x.id!==b.dataset.id); save(); },
   g_tab: b => { gtab = b.dataset.v; window.scrollTo(0,0); },
   g_dias: b => { S.gp.dias = Number(b.dataset.v); gday = ''; save(); },
