@@ -255,7 +255,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = 23, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
+const APP_VERSION = 24, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
 
 /* ===== Utilidades ===== */
 const $ = s => document.querySelector(s);
@@ -297,7 +297,7 @@ function migrate(){
   if(!S.nut) S.nut = freshNut(); else S.nut = Object.assign(freshNut(), S.nut);
   if(!S.nut.prof) S.nut.prof = {sexo:'m', edad:18, alt:181, peso:72, act:'mod', obj:'subir'};   // datos personales ya cargados
   if(!S.aiKey){ try{ const k = localStorage.getItem('racha_ai_key'); if(k) S.aiKey = k; }catch(e){} }
-  if(!S.cardio) S.cardio = []; if(!S.tests) S.tests = []; if(!S.gp) S.gp = {dias:6, v2:1}; if(!S.gp.v2){ S.gp.dias = 6; S.gp.v2 = 1; } if(S.gd===undefined) S.gd = null;
+  if(!S.cardio) S.cardio = []; if(!S.tests) S.tests = []; if(!S.gp) S.gp = {dias:6, v2:1}; if(!S.gp.v2){ S.gp.dias = 6; S.gp.v2 = 1; } if(![3,4,5,6].includes(S.gp.dias)) S.gp.dias = S.gp.dias<3 ? 3 : 6; if(S.gd===undefined) S.gd = null;
   const isD = d => /^\d{4}-\d{2}-\d{2}$/.test(d);
   const first = S.activeDays.filter(isD).concat(Object.keys(S.done).filter(isD)).sort()[0] || dkey();
   S.habits.forEach(h=>{ if(!h.since) h.since = first; if(!h.sched||!h.sched.length) h.sched = [{from:h.since,days:ALLD.slice()}]; });
@@ -1288,9 +1288,9 @@ const WARMUP = [
 const warmupHtml = () => WARMUP.map(([e,n,r,d])=>`<div class="mv" style="align-items:flex-start"><div style="font-size:20px">${e}</div><div class="t"><div style="white-space:normal"><b>${n}</b> <span class="mut">${r}</span></div><div class="mut" style="white-space:normal;font-size:12px">${d}</div></div></div>`).join('');
 // F fuerza · Z zona 2 · I intenso 4×4 · C caminata / descanso activo · R descanso
 const WEEKPLAN = {
- 2:{1:'F',2:'Z',3:'C',4:'F',5:'Z',6:'Z',0:'R'},
- 3:{1:'F',2:'Z',3:'F',4:'I',5:'F',6:'Z',0:'C'},
- 4:{1:'F',2:'Z',3:'F',4:'I',5:'F',6:'F',0:'Z'},
+ 3:{1:'F',2:'Z',3:'F',4:'C',5:'F',6:'Z',0:'R'},
+ 4:{1:'F',2:'F',3:'Z',4:'F',5:'F',6:'Z',0:'R'},
+ 5:{1:'F',2:'F',3:'F',4:'F',5:'F',6:'Z',0:'C'},
  6:{1:'F',2:'F',3:'F',4:'F',5:'F',6:'F',0:'C'}
 };
 const KIND = {F:['🏋️','Fuerza'],Z:['🫀','Zona 2 · 40–60 min'],I:['⚡','Intenso 4×4 · 30 min'],C:['🚶','Caminata larga o movilidad'],R:['😌','Descanso']};
@@ -1323,8 +1323,8 @@ const GYM_TIPS = [
 ];
 const gymMeta = () => (S.gp && S.gp.dias) || 3;
 let gtab = 'hoy', gday = '', ctype = 'z2';
-const rotation = () => gymMeta()===6 ? ['P1','T1','L1','P2','T2','L2'] : gymMeta()===2 ? ['A','B'] : ['A','B','C'];
-function nextDay(){ const R = rotation(), last = S.gym.slice().reverse().find(g=>g.day); if(!last) return 'A'; const i = R.indexOf(last.day); return R[(i+1)%R.length]; }
+const rotation = () => ['P1','T1','L1','P2','T2','L2'];   // siempre Push / Pull / Piernas, sin mezclar
+function nextDay(){ const R = rotation(), last = S.gym.slice().reverse().find(g=>g.day); if(!last) return R[0]; const i = R.indexOf(last.day); return R[(i+1)%R.length]; }
 const repTxt = E => `${E.s}×${E.r[0]}–${E.r[1]}${E.u==='seg'?' seg':''}${E.uni?' con cada lado':''}`;
 function lastSets(id){ for(let i=S.gym.length-1;i>=0;i--){ const x = (S.gym[i].ex||[]).find(e=>e.id===id); if(x && x.sets.length) return {sets:x.sets, date:S.gym[i].date}; } return null; }
 function suggest(id){
@@ -1393,8 +1393,8 @@ function gymPlan(){
   let fi = 0; const R = rotation();
   const sched = order.map((d,i)=>{ const k = WEEKPLAN[D][d]; const dd = k==='F' ? DAYS[R[fi++%R.length]] : null, lab = dd ? `${KIND.F[0]} ${dd.n} · ${dd.t}${dd.cardio?(dd.cardio[0]==='int'?' + ⚡ 4×4':' + 🫀 '+dd.cardio[1]+' min'):''}` : KIND[k].join(' ');
     return `<div class="mv"><b style="width:30px">${L[i]}</b><div class="t"><div>${lab}</div></div></div>`; }).join('');
-  return `<div class="card"><b>¿Cuántos días de fuerza por semana?</b><div class="seg" style="margin:8px 0 0;grid-template-columns:repeat(4,1fr)">${[2,3,4,6].map(n=>`<button class="t ${D===n?'on':''}" data-a="g_dias" data-v="${n}">${n} días</button>`).join('')}</div>
-    <p class="mut" style="margin:8px 0 0">${D===6?'<b style="color:var(--ink)">Tu rutina:</b> Push / Pull / Piernas dos veces por semana. Cada músculo se entrena 2 veces, lo mejor para ganar músculo, con cardio al final de 4 días para el corazón. Cuando empiecen las clases y tengas menos tiempo, pasá a 3 o 4 días (cuerpo completo).':D===2?'Ideal para semanas cargadas.':D===3?'Cuerpo completo: suficiente estímulo y buena recuperación.':'Cuerpo completo rotando A → B → C.'}</p></div>
+  return `<div class="card"><b>¿Cuántos días de fuerza por semana?</b><div class="seg" style="margin:8px 0 0;grid-template-columns:repeat(4,1fr)">${[3,4,5,6].map(n=>`<button class="t ${D===n?'on':''}" data-a="g_dias" data-v="${n}">${n} días</button>`).join('')}</div>
+    <p class="mut" style="margin:8px 0 0"><b style="color:var(--ink)">Tu rutina:</b> Push / Pull / Piernas, sin mezclar grupos. ${D===6?'Con 6 días, cada músculo se entrena 2 veces por semana: lo mejor para ganar músculo.':'Con '+D+' días la rutina rota: cada vez que vas, sigue donde quedaste (Push A → Pull A → Piernas A → Push B → …).'} Cardio al final de los días de push y pull. Cuando empiecen las clases y tengas menos tiempo, bajá los días acá.</p></div>
   <div class="card"><b>🧬 Los 4 pilares</b><p class="mut" style="margin:6px 0 0">
     <b style="color:var(--ink)">🏋️ Fuerza:</b> músculo y huesos fuertes son tu seguro para la vejez. Movimientos básicos: sentadilla, bisagra, empuje, tracción y cargar peso.<br>
     <b style="color:var(--ink)">🫀 Zona 2:</b> 150 min o más por semana de cardio suave. Base del corazón y del metabolismo.<br>
@@ -1540,8 +1540,8 @@ const FIT = {
 
 
 /* ===== Juego: récords, volumen, rachas y misiones semanales ===== */
-const weekGoal = () => gymMeta()>=6 ? 5 : gymMeta();
-const z2Goal = () => gymMeta()>=6 ? 80 : 150;   // en tu plan de 6 días: 4 × 20 min   // con 6 días planeados, 5 ya cumplen la semana
+const weekGoal = () => gymMeta()>=6 ? 5 : gymMeta();   // con 6 planeados, 5 ya cumplen la semana
+const z2Goal = () => 80;   // cardio al final de los días de push y pull + días de Zona 2
 const setScore = (id,x) => EX[id] && EX[id].nokg ? (x.r||0) : (x.kg||0)*(1+Math.min(x.r||0,12)/30);
 function prevBest(id){ let m = 0; S.gym.forEach(g=>(g.ex||[]).filter(e=>e.id===id).forEach(e=>e.sets.forEach(x=>{ m = Math.max(m, setScore(id,x)); }))); return m; }
 const sessVolume = ex => ex.reduce((a,e)=>a+e.sets.reduce((b,x)=>b+(x.kg||0)*(x.r||0),0),0);
