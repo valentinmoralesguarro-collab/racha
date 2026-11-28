@@ -255,7 +255,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = 26, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
+const APP_VERSION = 27, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
 
 /* ===== Utilidades ===== */
 const $ = s => document.querySelector(s);
@@ -1146,7 +1146,7 @@ function addPanel(k){
    <input id="nf-q" placeholder="🔎 Buscar (ej: milanesa, banana)" value="${esc(nq)}" autocomplete="off">
    <div class="chips" style="margin:8px 0">${FCATS.map(([c,l])=>`<button class="chip ${ncat===c&&!nq?'on':''}" data-a="n_cat" data-v="${c}">${l}</button>`).join('')}</div>
    <div class="chips"><span class="mut" style="flex:none;align-self:center">Porciones</span>${QTY.map(([v,l])=>`<button class="chip ${nqty===v?'on':''}" data-a="n_qty" data-v="${v}">${l}</button>`).join('')}</div>
-   <div id="nf-res">${foodResults()}</div>
+   ${rx ? recipeEditor() : `<div id="nf-res">${foodResults()}</div>`}
    <details class="det"><summary>⚡ Rápido: solo calorías</summary><div class="stack">
      <input id="nq-n" placeholder="Qué comiste (opcional)" maxlength="40">
      <div class="two"><input id="nq-k" inputmode="numeric" placeholder="kcal"><input id="nq-p" inputmode="decimal" placeholder="Proteína (g)"></div>
@@ -1158,6 +1158,23 @@ function addPanel(k){
      <div class="two"><input id="nc-c" inputmode="decimal" placeholder="Carbos g"><input id="nc-f" inputmode="decimal" placeholder="Grasas g"></div>
      <label class="mut" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="nc-pl" style="width:auto"> Es una planta (verdura, fruta, legumbre, semilla…)</label>
      <button class="btn dim" data-a="n_custom">Guardar y agregar</button></div></details></div>`;
+}
+/* ===== Editor de recetas: antes de agregar, sacás ingredientes o cambiás cantidades ===== */
+let rx = null;   // {src, id, n, e, items:[{...ingrediente, base, on}]}
+function openRecipe(src, R){ rx = {src, id:R.id, n:R.n, e:R.e, items:R.items.map(it=>Object.assign({}, it, {base:it.q||1, q:(it.q||1)*nqty, on:true}))}; }
+const scaled = it => { const f = it.q/it.base, r = v => Math.round((v||0)*f*10)/10; return Object.assign({}, it, {k:Math.round(it.k*f), p:r(it.p), c:r(it.c), f:r(it.f), fb:r(it.fb)}); };
+function recipeEditor(){
+  const its = rx.items.map(scaled), on = its.filter((x,i)=>rx.items[i].on), sum = k => on.reduce((a,x)=>a+x[k],0);
+  return `<div class="card" id="rx-box" style="background:var(--bg2);margin-top:8px">
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>${rx.e} ${esc(rx.n)}</b><button class="ghost" data-a="rx_close">✕</button></div>
+   <div class="mut" style="margin:2px 0 8px">Tocá ✓ para sacar un ingrediente y usá − / + para cambiar la cantidad.</div>
+   ${its.map((x,i)=>{ const o = rx.items[i].on;
+     return `<div class="mv" style="${o?'':'opacity:.4'}"><button class="ck2" data-a="rx_tog" data-i="${i}" style="${o?'background:var(--green);border-color:var(--green);color:#0d2a11':''}" aria-label="${o?'Sacar':'Volver a poner'} ${esc(x.n)}">✓</button>
+       <div style="font-size:20px">${esc(x.e)}</div><div class="t"><div style="white-space:normal">${esc(x.n)}</div><span class="mut">${qtyLabel(x.q)} × ${esc(x.u||'porción')} · ${fmt0(x.k)} kcal</span></div>
+       <button class="ib" data-a="rx_q" data-i="${i}" data-d="-0.5" ${o&&x.q>0.5?'':'disabled'} aria-label="Menos">−</button><button class="ib" data-a="rx_q" data-i="${i}" data-d="0.5" ${o?'':'disabled'} aria-label="Más">+</button></div>`; }).join('')}
+   <div class="mut" style="text-align:center;margin:10px 0">${fmt0(sum('k'))} kcal · ${fmt0(sum('p'))} g prot · ${fmt0(sum('c'))} g carbos · ${fmt0(sum('f'))} g grasas</div>
+   <button class="btn" data-a="rx_add" ${on.length?'':'disabled'}>Agregar a ${MEAL_LABEL[nm]||'la comida'}</button>
+   <button class="btn dim" data-a="rx_save" style="margin-top:8px" ${on.length?'':'disabled'}>⭐ ${rx.src==='p'?'Guardar cambios en mi plato':'Guardar mi versión'}</button></div>`;
 }
 const MEAL_LABEL = {des:'Desayuno',alm:'Almuerzo',cen:'Cena',mer:'Merienda',sna:'Snack'};
 const foodRow = x => `<button class="fr" data-a="n_add" data-id="${x.id}"><span style="font-size:24px">${esc(x.e)}</span><span class="t"><b>${esc(x.n)}</b><small>${nqty===1?'':qtyLabel(nqty)+' × '}${esc(x.u)} · ${fmt0(x.k*nqty)} kcal · ${fmt0(x.p*nqty)} g prot</small></span><span class="dot ${x.col}"></span><span class="xp">+</span></button>`;
@@ -1485,15 +1502,15 @@ function tickRest(){
 /* Acciones de Comida y Gym (las llama el manejador de clics). Devolver false = no redibujar. */
 const FIT = {
   n_tab: b => { ntab = b.dataset.v; nm = ''; window.scrollTo(0,0); },
-  n_open: b => { nm = b.dataset.m; nq = ''; ph = null; nqty = 1; ncat = S.nut.recent.length ? 'rec' : 'rcp'; setTimeout(()=>{ const el = $('#meal-'+nm); if(el) el.scrollIntoView({block:'start',behavior:'smooth'}); },30); },
-  n_close: () => { nm = ''; nq = ''; ph = null; },
+  n_open: b => { nm = b.dataset.m; nq = ''; ph = null; rx = null; nqty = 1; ncat = S.nut.recent.length ? 'rec' : 'rcp'; setTimeout(()=>{ const el = $('#meal-'+nm); if(el) el.scrollIntoView({block:'start',behavior:'smooth'}); },30); },
+  n_close: () => { nm = ''; nq = ''; ph = null; rx = null; },
   h_food: () => { view = 'comida'; ntab = 'hoy'; FIT.n_open({dataset:{m:mealNow()}}); },
   n_aikey: () => { const k = $('#ai-key').value.trim(); if(!/^(sk-ant-|AIza|AQ\.)/.test(k) || k.length<20){ toast('Esa no parece una clave de Gemini (AIza… o AQ.…) ni de Claude (sk-ant-…)'); return false; } S.aiKey = k; save(); toast('📷 Fotos activadas en todos tus dispositivos'); },
   n_airm: () => { if(!confirm('¿Quitar la clave de IA? Se quita en todos tus dispositivos.')) return false; S.aiKey = ''; try{ localStorage.removeItem(AI_KEY); }catch(e){} save(); toast('Clave quitada'); },
   n_ptog: b => { const i = Number(b.dataset.i); ph.sel[i] = !ph.sel[i]; },
   n_pclear: () => { ph = null; },
   n_padd: () => { if(!ph || !ph.items) return false; const its = ph.items.filter((x,i)=>ph.sel[i]); ph = null; its.forEach(x=>logFood(nm, x, 1)); },
-  n_cat: b => { ncat = b.dataset.v; nq = ''; },
+  n_cat: b => { ncat = b.dataset.v; nq = ''; rx = null; },
   n_qty: b => { nqty = Number(b.dataset.v); },
   n_add: b => { const x = foodById(b.dataset.id); if(!x || !nm) return false; logFood(nm, x, nqty); },
   n_del: b => { const t = dkey(); S.nut.log[t] = (S.nut.log[t]||[]).filter(x=>x.id!==b.dataset.id); save(); },
@@ -1520,14 +1537,18 @@ const FIT = {
   n_saveplato: b => { const m = b.dataset.m, items = (S.nut.log[dkey()]||[]).filter(x=>x.m===m); if(items.length<2) return false;
     const n = (prompt('Nombre del plato (ej: Avena con banana)')||'').trim(); if(!n) return false;
     S.nut.platos.unshift({id:'p_'+uid(), n:n.slice(0,40), e:items[0].e||'🍲', items:items.map(({id,m,...r})=>r)}); save(); toast('⭐ Plato guardado en "Mis platos"'); },
-  n_plato: b => { const P = S.nut.platos.find(x=>x.id===b.dataset.id); if(!P || !nm) return false;
-    const t = dkey(), L = S.nut.log[t] = S.nut.log[t]||[], first = !L.some(e=>e.m===nm), q = nqty, r = v => Math.round((v||0)*q*10)/10;
-    P.items.forEach(it=>L.push(Object.assign({}, it, {id:uid(), m:nm, q:(it.q||1)*q, k:Math.round(it.k*q), p:r(it.p), c:r(it.c), f:r(it.f), fb:r(it.fb)})));
-    afterLog(first, P.e+' '+P.n); },
-  n_recipe: b => { const R = RECIPES.find(x=>x.id===b.dataset.id); if(!R || !nm) return false;
-    const t = dkey(), L = S.nut.log[t] = S.nut.log[t]||[], first = !L.some(e=>e.m===nm), q = nqty, r = v => Math.round((v||0)*q*10)/10;
-    R.items.forEach(it=>L.push(Object.assign({}, it, {id:uid(), m:nm, q:it.q*q, k:Math.round(it.k*q), p:r(it.p), c:r(it.c), f:r(it.f), fb:r(it.fb)})));
-    afterLog(first, R.e+' '+R.n); },
+  n_plato: b => { const P = S.nut.platos.find(x=>x.id===b.dataset.id); if(!P || !nm) return false; openRecipe('p', P); setTimeout(()=>{ const el = $('#rx-box'); if(el) el.scrollIntoView({block:'center',behavior:'smooth'}); },30); },
+  n_recipe: b => { const R = RECIPES.find(x=>x.id===b.dataset.id); if(!R || !nm) return false; openRecipe('r', R); setTimeout(()=>{ const el = $('#rx-box'); if(el) el.scrollIntoView({block:'center',behavior:'smooth'}); },30); },
+  rx_close: () => { rx = null; },
+  rx_tog: b => { const it = rx.items[Number(b.dataset.i)]; it.on = !it.on; },
+  rx_q: b => { const it = rx.items[Number(b.dataset.i)]; it.q = Math.max(0.5, Math.round((it.q+Number(b.dataset.d))*2)/2); },
+  rx_add: () => { const its = rx.items.filter(x=>x.on).map(scaled); if(!its.length || !nm) return false;
+    const t = dkey(), L = S.nut.log[t] = S.nut.log[t]||[], first = !L.some(e=>e.m===nm), label = rx.e+' '+rx.n;
+    its.forEach(({base,on,...it})=>L.push(Object.assign(it, {id:uid(), m:nm}))); rx = null; afterLog(first, label); },
+  rx_save: () => { const its = rx.items.filter(x=>x.on).map(scaled).map(({base,on,...it})=>it); if(!its.length) return false;
+    if(rx.src==='p'){ const P = S.nut.platos.find(x=>x.id===rx.id); if(P){ P.items = its; save(); toast('⭐ Plato actualizado'); } return; }
+    const n = (prompt('Nombre de tu versión', rx.n+' (mía)')||'').trim(); if(!n) return false;
+    S.nut.platos.unshift({id:'p_'+uid(), n:n.slice(0,40), e:rx.e, items:its}); rx.src = 'p'; rx.id = S.nut.platos[0].id; rx.n = S.nut.platos[0].n; save(); toast('⭐ Guardado en "Mis platos"'); },
   n_delplato: b => { if(!confirm('¿Borrar este plato guardado?')) return false; S.nut.platos = S.nut.platos.filter(x=>x.id!==b.dataset.id); save(); },
   g_tab: b => { gtab = b.dataset.v; window.scrollTo(0,0); },
   g_dias: b => { S.gp.dias = Number(b.dataset.v); gday = ''; save(); },
