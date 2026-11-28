@@ -255,7 +255,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = 22, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
+const APP_VERSION = 23, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
 
 /* ===== Utilidades ===== */
 const $ = s => document.querySelector(s);
@@ -1230,7 +1230,7 @@ const EX = {
  zanc:{n:'Zancadas hacia atrás',e:'🦵',s:3,r:[8,10],rest:90,inc:2,uni:1,cue:'Paso largo hacia atrás, la rodilla de atrás casi toca el piso, torso alto. Más amables con la rodilla que hacia adelante.',alt:'Step-up a un cajón'},
  deadbug:{n:'Dead bug',e:'🪲',s:2,r:[8,10],rest:60,nokg:1,uni:1,cue:'Boca arriba, zona lumbar pegada al piso. Estirá brazo y pierna opuestos, lento, largando el aire.',alt:'Bird dog'},
  colgar:{n:'Colgarte de la barra (dead hang)',e:'🤲',s:3,r:[20,45],u:'seg',rest:60,nokg:1,cue:'Agarre al ancho de hombros y hombros activos. Meta a largo plazo: 1 a 2 minutos.',alt:'Paseo del granjero'},
- bulg:{n:'Sentadilla búlgara',e:'🦿',s:3,r:[8,10],rest:90,inc:2,uni:1,cue:'Pie de atrás sobre un banco, bajá recto. Fuerza y equilibrio en una pierna: clave para no caerte de grande.',alt:'Split squat sin banco'},
+ bulg:{n:'Sentadilla búlgara',e:'🦿',s:3,r:[8,10],rest:90,inc:2,uni:1,cue:'Se trabaja una pierna a la vez, pero las dos: el pie de atrás apoyado en un banco y bajás recto con la de adelante. Hacés todas las reps con la derecha y después con la izquierda: eso es 1 serie. Mejora la fuerza y el equilibrio y corrige diferencias entre piernas.',alt:'Split squat sin banco'},
  flex:{n:'Flexiones de brazos',e:'🫸',s:3,r:[6,15],rest:90,nokg:1,cue:'Cuerpo en línea recta de la cabeza a los talones. Si cuestan, apoyá las manos en un banco.',alt:'Press inclinado con mancuernas'},
  remop:{n:'Remo en polea sentado',e:'🚣',s:3,r:[10,12],rest:90,inc:2.5,cue:'Pecho alto, tirá hacia el ombligo juntando los omóplatos y volvé controlado.',alt:'Remo invertido en barra'},
  hip:{n:'Hip thrust / puente de glúteo',e:'🍑',s:3,r:[8,12],rest:90,inc:5,cue:'Espalda alta en un banco, empujá con los talones y apretá los glúteos arriba un segundo.',alt:'Puente de glúteo en el piso'},
@@ -1255,6 +1255,7 @@ const EX = {
  soga:{n:'Extensión de tríceps con soga',e:'🪢',s:3,r:[10,12],rest:60,inc:2.5,cue:'Codos pegados al cuerpo; abajo, separá las puntas de la soga.',alt:'Extensión con barra en polea'},
  pajaros:{n:'Pájaros / reverse fly',e:'🐦',s:3,r:[12,15],rest:60,inc:1,cue:'En máquina o polea, abrí los brazos hacia atrás con la parte de atrás del hombro, sin encoger los trapecios.',alt:'Face pull'},
  extcuad:{n:'Extensión de cuádriceps',e:'🦿',s:3,r:[12,15],rest:60,inc:2.5,cue:'Pausa de 1 segundo arriba y bajá lento, en 3 segundos.',alt:'Sentadilla búlgara liviana'},
+ pecrev:{n:'Pec deck invertido (hombro posterior)',e:'🦋',s:3,r:[12,15],rest:60,inc:2.5,cue:'Sentate mirando al respaldo de la máquina de pec deck, agarrá las manijas con los brazos estirados y abrilos hacia atrás hasta la línea de los hombros. Sin encoger los trapecios.',alt:'Pájaros con mancuernas'},
  jalondisc:{n:'Jalón al pecho en máquina con discos',e:'⚙️',s:4,r:[8,10],rest:90,inc:5,cue:'Muslos bien trabados, pecho alto. Tirá llevando los codos hacia abajo y atrás, apretá la espalda abajo y subí lento hasta estirar del todo.',alt:'Jalón al pecho en polea'},
  remob:{n:'Remo con barra',e:'🚣',s:3,r:[8,10],rest:120,inc:2.5,cue:'Torso inclinado unos 45°, espalda neutra. Tirá la barra hacia el ombligo y bajala controlada.',alt:'Remo con mancuerna a una mano'},
  hack:{n:'Sentadilla hack',e:'🦵',s:4,r:[8,10],rest:120,inc:5,cue:'Espalda pegada al respaldo, pies un poco adelante. Bajá profundo y controlado, subí sin trabar las rodillas.',alt:'Prensa de piernas'},
@@ -1263,14 +1264,14 @@ const EX = {
 const DAYS = {
  A:{n:'Día A',t:'Sentadilla + empuje',ex:['sent','pbm','remo','rdl','pallof','granjero']},
  B:{n:'Día B',t:'Bisagra + tracción',ex:['pm','pmil','jalon','zanc','deadbug','colgar']},
- C:{n:'Día C',t:'Una pierna + estabilidad',ex:['bulg','flex','remop','curlfem','face','plancha']},
+ C:{n:'Día C',t:'Búlgaras + estabilidad',ex:['bulg','flex','remop','curlfem','face','plancha']},
  // Push / Pull / Piernas x2 — 6 días (músculo + longevidad)
  P1:{n:'Push A',t:'Pecho, hombros y tríceps',ex:['pbanca','pincm','pmil','lat','frances','tricpol'],cardio:['z2',20]},
  T1:{n:'Pull A',t:'Espalda y bíceps',ex:['jalondisc','remob','face','curlbay','martillo','colgar'],cardio:['z2',20]},
  L1:{n:'Piernas A',t:'Cuádriceps y femorales',ex:['sentb','rdl','prensa','curlfem','gemelos','pallof']},
  P2:{n:'Push B',t:'Hombros, pecho y tríceps',ex:['pmilb','pbm','fondos','apert','lat','soga'],cardio:['int',25]},
- T2:{n:'Pull B',t:'Peso muerto, espalda y bíceps',ex:['pm','domin','remop','pajaros','curlbay','granjero'],cardio:['z2',20]},
- L2:{n:'Piernas B',t:'Cuádriceps, una pierna y abdomen',ex:['hack','bulg','extcuad','curlfem','gemelos','elevpier']}
+ T2:{n:'Pull B',t:'Espalda y bíceps',ex:['domin','remo','remop','pecrev','curlbay','granjero'],cardio:['z2',20]},
+ L2:{n:'Piernas B',t:'Cuádriceps, búlgaras y abdomen',ex:['hack','bulg','extcuad','curlfem','gemelos','elevpier']}
 };
 function cardioTxt(c){ if(!c) return ''; return c[0]==='int'
   ? '⚡ Cierre: 4×4 intenso. 5 min suave y después 4 veces (4 min fuerte + 3 min suave), unos 30 min. Las primeras 2 semanas hacé 20 min de Zona 2 en su lugar.'
@@ -1324,7 +1325,7 @@ const gymMeta = () => (S.gp && S.gp.dias) || 3;
 let gtab = 'hoy', gday = '', ctype = 'z2';
 const rotation = () => gymMeta()===6 ? ['P1','T1','L1','P2','T2','L2'] : gymMeta()===2 ? ['A','B'] : ['A','B','C'];
 function nextDay(){ const R = rotation(), last = S.gym.slice().reverse().find(g=>g.day); if(!last) return 'A'; const i = R.indexOf(last.day); return R[(i+1)%R.length]; }
-const repTxt = E => `${E.s}×${E.r[0]}–${E.r[1]}${E.u==='seg'?' seg':''}${E.uni?' por lado':''}`;
+const repTxt = E => `${E.s}×${E.r[0]}–${E.r[1]}${E.u==='seg'?' seg':''}${E.uni?' con cada lado':''}`;
 function lastSets(id){ for(let i=S.gym.length-1;i>=0;i--){ const x = (S.gym[i].ex||[]).find(e=>e.id===id); if(x && x.sets.length) return {sets:x.sets, date:S.gym[i].date}; } return null; }
 function suggest(id){
   const E = EX[id], L = lastSets(id), u = E.u==='seg' ? ' seg' : '';
