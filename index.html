@@ -103,7 +103,7 @@ input:focus,select:focus{border-color:var(--blue)}
 .cat{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}.cat .bar{flex:1;margin:0}.cat i{background:var(--red)!important}
 /* Nav */
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg2);border-top:2px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-.nav .in{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;max-width:520px}
+.nav .in{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;max-width:520px}
 .nav button{background:none;border:2px solid transparent;border-radius:14px;padding:6px 0;cursor:pointer;color:var(--mut);font-size:10px;font-weight:900;display:grid;gap:2px;justify-items:center}
 .nav button span{font-size:24px;filter:grayscale(1);opacity:.7}
 .nav button.on{color:var(--blue);background:#233a7a;border-color:var(--blue2)}.nav button.on span{filter:none;opacity:1}
@@ -181,6 +181,10 @@ button.dc{cursor:pointer}
 .st .ck2{margin:0 auto}.st.ok .ck2{background:var(--green);border-color:var(--green);color:#0d2a11}.st.ok input{border-color:var(--green2);background:#1f4a3a}
 .rtimer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:8;display:none;cursor:pointer;background:var(--blue);color:#062a36;font-weight:900;border:0;border-bottom:4px solid var(--blue2);border-radius:99px;padding:10px 18px;white-space:nowrap;font-size:15px}
 .rtimer.on{display:block}
+.lr{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;margin-bottom:3px}.lr.up{background:rgba(95,208,104,.12)}.lr.down{background:rgba(255,107,107,.1)}
+.lr.me{outline:2px solid var(--gold);background:#3b3470}.ln{width:26px;text-align:center;flex:none}.la{font-size:22px;flex:none}.lnm{flex:1;min-width:0}
+.lsep{font-size:11px;font-weight:900;color:var(--green);text-transform:uppercase;letter-spacing:.08em;margin:6px 4px}.lsep.neg{color:var(--red)}
+.hud .pill{padding:6px 8px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -202,7 +206,12 @@ const ACCS = [
   {id:'gorro',n:'Gorro',e:'🧢',slot:'hat',lv:2},
   {id:'lentes',n:'Lentes',e:'🕶️',slot:'face',lv:3},
   {id:'bufanda',n:'Bufanda',e:'🧣',slot:'neck',lv:5},
-  {id:'corona',n:'Corona',e:'👑',slot:'hat',lv:8}
+  {id:'corona',n:'Corona',e:'👑',slot:'hat',lv:8},
+  {id:'casco',n:'Casco',e:'⛑️',slot:'hat',cost:200,emo:1},
+  {id:'galera',n:'Galera',e:'🎩',slot:'hat',cost:300,emo:1},
+  {id:'birrete',n:'Birrete',e:'🎓',slot:'hat',cost:400,emo:1},
+  {id:'mono',n:'Moño',e:'🎀',slot:'neck',cost:150,emo:1},
+  {id:'medalla',n:'Medalla',e:'🏅',slot:'neck',cost:500,emo:1}
 ];
 const BADGES = [
   {id:'b1',e:'🌟',n:'Primer paso',d:'Hacé tu primera acción',p:s=>[s.activeDays.length,1]},
@@ -233,6 +242,10 @@ const BADGES = [
   {id:'v10',e:'🐘',n:'Elefante',d:'10.000 kg levantados en total',p:s=>[totalVolume(),10000]},
   {id:'v100',e:'🐋',n:'Ballena',d:'100.000 kg levantados en total',p:s=>[totalVolume(),100000]},
   {id:'wc1',e:'🎁',n:'Semana perfecta',d:'Completá todas las misiones de una semana',p:s=>[Object.keys(s.wchest||{}).length,1]},
+  {id:'lg1',e:'🏆',n:'Ascenso',d:'Subí de liga por primera vez',p:s=>[s.league.hist.filter(h=>h.res==='up').length,1]},
+  {id:'lg3',e:'💠',n:'Liga Zafiro',d:'Llegá a la liga Zafiro',p:s=>[s.league.lv,3]},
+  {id:'lg9',e:'💎',n:'Diamante',d:'Llegá a la liga Diamante, la más alta',p:s=>[s.league.lv,9]},
+  {id:'rw1',e:'🎉',n:'Me lo gané',d:'Canjeá tu primer premio real',p:s=>[(s.redeemed||[]).length,1]},
   {id:'fs7',e:'📒',n:'Racha de comida',d:'7 días seguidos anotando lo que comés',p:s=>[foodStreak(),7]},
   {id:'n1',e:'🥗',n:'Primera comida',d:'Anotá tu primera comida',p:s=>[nutDays().length,1]},
   {id:'n7',e:'📒',n:'Diario de 7 días',d:'7 días anotando lo que comés',p:s=>[nutDays().length,7]},
@@ -242,7 +255,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = 21, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
+const APP_VERSION = 22, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
 
 /* ===== Utilidades ===== */
 const $ = s => document.querySelector(s);
@@ -269,7 +282,7 @@ function freshNut(){ return {prof:{sexo:'m', edad:18, alt:181, peso:72, act:'mod
 function fresh(){return {xp:0,streak:0,best:0,freezes:0,lastActive:null,activeDays:[],chests:0,chest:{},
   habits:[newHabit('h1','Tomar agua','💧'),newHabit('h2','Moverme 10 minutos','🚶'),newHabit('h3','5 minutos de calma','🧘')],
   done:{},skip:{},tasks:[],meals:{},gym:[],cardio:[],tests:[],gp:{dias:6,v2:1},gd:null,nut:freshNut(),money:[],intentions:[],badges:[],eq:{hat:'',face:'',neck:''},
-  accounts:[{id:'a1',name:'Efectivo',e:'💵',cur:'ARS',init:0},{id:'a2',name:'Dólares',e:'💲',cur:'USD',init:0}],cats:defaultCats()};}
+  accounts:[{id:'a1',name:'Efectivo',e:'💵',cur:'ARS',init:0},{id:'a2',name:'Dólares',e:'💲',cur:'USD',init:0}],cats:defaultCats(),xpLog:{},league:{lv:0,week:'',hist:[],joined:dkey()},owned:[],theme:'noche',rewards:[],redeemed:[]};}
 let S;
 try{ S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){ S = fresh(); }
 function migrate(){
@@ -279,6 +292,8 @@ function migrate(){
   S.money.forEach(m=>{ if(!m.acc||!S.accounts.some(a=>a.id===m.acc)) m.acc = S.accounts[0].id; });
   if(!S.skip) S.skip = {};
   if(!S.tasks) S.tasks = [];
+  if(!S.xpLog) S.xpLog = {}; if(S.coins===undefined) S.coins = Math.floor((S.xp||0)/2);
+  if(!S.league) S.league = {lv:0, week:'', hist:[]}; if(!S.league.joined) S.league.joined = dkey(); if(!S.owned) S.owned = []; if(!S.theme) S.theme = 'noche'; if(!S.rewards) S.rewards = []; if(!S.redeemed) S.redeemed = [];
   if(!S.nut) S.nut = freshNut(); else S.nut = Object.assign(freshNut(), S.nut);
   if(!S.nut.prof) S.nut.prof = {sexo:'m', edad:18, alt:181, peso:72, act:'mod', obj:'subir'};   // datos personales ya cargados
   if(!S.aiKey){ try{ const k = localStorage.getItem('racha_ai_key'); if(k) S.aiKey = k; }catch(e){} }
@@ -390,6 +405,7 @@ function addXP(n, msg){
     if(S.streak%7===0 && S.freezes<2){ S.freezes++; popup({e:'🧊',t:'¡Congelador ganado!',d:'Te salva la racha si un día no podés.'}); }
   }
   S.xp = Math.max(0, S.xp+n+bonus);
+  S.xpLog[today] = (S.xpLog[today]||0)+n+bonus; S.coins = (S.coins||0)+Math.round((n+bonus)/2);
   toast(msg || ('+'+(n+bonus)+' XP')); buzz();
   const lv = level(S.xp);
   if(lv>before){
@@ -401,7 +417,7 @@ function addXP(n, msg){
 function checkBadges(){
   BADGES.forEach(b=>{ const [c,t]=b.p(S); if(!S.badges.includes(b.id) && c>=t){ S.badges.push(b.id); popup({e:b.e,t:'¡Logro: '+b.n+'!',d:b.d}); } });
 }
-const removeXP = n => { S.xp = Math.max(0,S.xp-n); save(); };
+const removeXP = n => { const t = dkey(); S.xp = Math.max(0,S.xp-n); S.xpLog[t] = Math.max(0,(S.xpLog[t]||0)-n); S.coins = Math.max(0,(S.coins||0)-Math.round(n/2)); save(); };
 const unlocked = k => S.activeDays.length >= (UNLOCK[k]||0);
 
 /* ===== Oveja ===== */
@@ -431,6 +447,7 @@ function sheep(size){
   ${has('lentes')?'<g fill="rgba(76,201,240,.25)" stroke="#12122b" stroke-width="2.4"><circle cx="52" cy="68" r="8"/><circle cx="68" cy="68" r="8"/><path d="M60 68h0" /></g><path d="M58 67 Q60 65 62 67" stroke="#12122b" stroke-width="2.4" fill="none"/>':''}
   ${has('bufanda')?'<path d="M38 96 Q60 110 82 96 L85 105 Q60 119 35 105 Z" fill="#4cc9f0"/><rect x="74" y="100" width="10" height="17" rx="3" fill="#2a8fb0"/>':''}
   ${has('gorro')?'<path d="M43 50 Q60 20 77 50 Z" fill="#ff6b6b"/><rect x="41" y="47" width="38" height="9" rx="4.5" fill="#ffc83d"/><circle cx="60" cy="26" r="5.5" fill="#fff"/>':''}
+  ${ACCS.filter(a=>a.emo && has(a.id)).map(a=>a.slot==='hat'?`<text x="60" y="42" font-size="34" text-anchor="middle">${a.e}</text>`:`<text x="60" y="118" font-size="20" text-anchor="middle">${a.e}</text>`).join('')}
   ${has('corona')?'<path d="M43 48 L47 29 L55 40 L60 26 L65 40 L73 29 L77 48 Z" fill="#ffc83d" stroke="#c98f00" stroke-width="2" stroke-linejoin="round"/>':''}
   </svg>`;
 }
@@ -551,7 +568,7 @@ function fixQ(){
   }
   const l = S.cats[qt]; if(!l.some(c=>c.name===qc)) qc = l.length ? l[0].name : '';
 }
-const TABOF = {home:'home',gym:'home',comida:'home',intenciones:'home',habitos:'home',tareas:'home',plata:'home',oveja:'oveja',logros:'oveja',ajustes:'ajustes'};
+const TABOF = {home:'home',gym:'home',comida:'home',intenciones:'home',habitos:'home',tareas:'home',plata:'home',oveja:'oveja',logros:'oveja',tienda:'oveja',liga:'liga',ajustes:'ajustes'};
 function go(v){ view=v; petMsg=null; editT=''; if(v==='ajustes'){ ajs=''; upd=''; } if(v==='plata') fixQ(); render(); window.scrollTo(0,0); }
 
 /* ===== Vistas ===== */
@@ -559,11 +576,11 @@ function hud(){
   const lv = level(S.xp), pct = S.xp%100;
   return `<div class="in"><div class="pill fire ${S.lastActive===dkey()?'':'off'}">🔥 ${S.streak}</div>
   <div class="lvl"><div class="lvlt"><b>Nv ${lv}</b><span>${pct}/100 XP</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>
-  <div class="pill ice">🧊 ${S.freezes}</div></div>`;
+  <div class="pill ice">🧊 ${S.freezes}</div><div class="pill" style="color:#ffb3d6;cursor:pointer" data-a="go" data-v="tienda">🧶 ${fmt0(S.coins)}</div></div>`;
 }
 function nav(){
   const on = TABOF[view];
-  return `<div class="in">${[['home','🗺️','Inicio'],['oveja','🐑','Mi oveja'],['ajustes','⚙️','Ajustes']].map(([k,e,l])=>
+  return `<div class="in">${[['home','🗺️','Inicio'],['liga','🏆','Liga'],['oveja','🐑','Mi oveja'],['ajustes','⚙️','Ajustes']].map(([k,e,l])=>
     `<button class="${on===k?'on':''}" data-a="go" data-v="${k}"><span>${e}</span>${l}</button>`).join('')}</div>`;
 }
 const BACK = '<button class="ghost" data-a="go" data-v="home">← Inicio</button>';
@@ -680,7 +697,8 @@ function home(){
   ${tasksHome()}
   ${comidaHome()}
   ${gymHome()}
-  ${missionsHome()}`;
+  ${missionsHome()}
+  ${ligaHome()}`;
 }
 
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -1683,6 +1701,115 @@ function photoBox(){
   return pick;
 }
 
+/* =====================================================================
+   LIGA SEMANAL (como Duolingo) y TIENDA de ovillos 🧶
+   · Toda la XP que ganás en la app suma a tu liga de la semana.
+   · Los jugadores son ficticios: su XP se genera con una semilla por semana y liga.
+   · Top 3 suben de liga, los 3 últimos bajan. El 1º, 2º y 3º ganan ovillos.
+   · Ovillos: ganás 1 por cada 2 XP. Se gastan en la tienda.
+   ===================================================================== */
+const LEAGUES = [['🥉','Bronce'],['🥈','Plata'],['🥇','Oro'],['💠','Zafiro'],['❤️‍🔥','Rubí'],['💚','Esmeralda'],['🔮','Amatista'],['🤍','Perla'],['🖤','Obsidiana'],['💎','Diamante']];
+const BOTS = [['Tomi','🦊'],['Juli','🐨'],['Santi','🐯'],['Cami','🐰'],['Lucho','🦁'],['Mica','🐼'],['Fran','🐸'],['Agus','🐵'],['Nacho','🐻'],['Sofi','🦄'],['Benja','🐺'],['Martu','🐱'],['Joaco','🦉'],['Pili','🐧'],['Lauti','🐮'],['Delfi','🐙'],['Facu','🐗'],['Ro','🦋'],['Ema','🐶'],['Flor','🐞'],['Teo','🦖'],['Abril','🐹'],['Thiago','🐲'],['Vicky','🦩'],['Gonza','🦬'],['Male','🐥'],['Bauti','🦈'],['Caro','🐿️'],['Lean','🦝'],['Mora','🐝']];
+const PRIZES = [100,60,40];
+function rng(seed){ let a = seed>>>0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1 | a); t = t + Math.imul(t ^ t>>>7, 61 | t) ^ t; return ((t ^ t>>>14)>>>0) / 4294967296; }; }
+const weekXP = ws => [0,1,2,3,4,5,6].reduce((a,i)=>a+((S.xpLog||{})[addDays(ws,i)]||0),0);
+function leagueTable(ws, lv, f){
+  // tu primera semana: los demás arrancan desde el día que te uniste y juegan solo los días que quedan
+  const j = S.league.joined && weekStartK(S.league.joined)===ws ? S.league.joined : ws, t0 = new Date(j+'T00:00:00').getTime(), t1 = new Date(addDays(ws,7)+'T00:00:00').getTime(), part = (t1-t0)/(7*864e5);
+  if(f===undefined) f = Math.min(1, Math.max(0, (Date.now()-t0)/(t1-t0)));
+  const r = rng(hashStr(ws+'|'+lv)), pool = BOTS.slice(), base = 220*Math.pow(1.25,lv)*part, rows = [];
+  for(let i=0;i<14;i++){ const [n,e] = pool.splice(Math.floor(r()*pool.length),1)[0], lazy = r()<0.15;
+    const target = base*(lazy ? 0.05+r()*0.3 : 0.4+r()*1.5), p = 0.6+r()*1.1;
+    rows.push({n, e, xp:Math.round(target*Math.pow(f,p))}); }
+  rows.push({n:'Vos', e:'🐑', xp:weekXP(ws), me:true});
+  return rows.sort((a,b)=>b.xp-a.xp || (a.me?-1:b.me?1:0));
+}
+// Al empezar una semana nueva, se cierra la anterior: subís, bajás o te quedás
+function leagueCheck(){
+  const cur = weekStartK(dkey()), L = S.league;
+  if(!L.week){ L.week = cur; return; }
+  if(L.week>=cur) return;
+  const ws = L.week, my = weekXP(ws); L.week = cur;
+  if(my<=0) return;   // si no sumaste XP esa semana, no participaste
+  const tab = leagueTable(ws, L.lv, 1), pos = tab.findIndex(x=>x.me)+1, from = L.lv;
+  let res = 'stay';
+  if(pos<=3 && L.lv<LEAGUES.length-1){ L.lv++; res = 'up'; } else if(pos>tab.length-3 && L.lv>0){ L.lv--; res = 'down'; }
+  const prize = PRIZES[pos-1]||0; if(prize) S.coins += prize;
+  L.hist.unshift({ws, pos, lv:from, res, xp:my, prize}); L.hist = L.hist.slice(0,20);
+  const [e,n] = LEAGUES[L.lv];
+  setTimeout(()=>popup(res==='up' ? {e, t:'¡Subiste a la liga '+n+'!', d:'Terminaste '+pos+'º con '+fmt0(my)+' XP'+(prize?' y ganaste 🧶 '+prize:'')+'.'}
+    : res==='down' ? {e, t:'Bajaste a la liga '+n, d:'Terminaste '+pos+'º. Esta semana la recuperás 💪'}
+    : {e, t:'Te quedás en la liga '+n, d:'Terminaste '+pos+'º con '+fmt0(my)+' XP'+(prize?' y ganaste 🧶 '+prize:'')+'.'}), 500);
+}
+function weekLeft(ws){ const ms = new Date(addDays(ws,7)+'T00:00:00').getTime()-Date.now(), d = Math.floor(ms/864e5), h = Math.floor(ms%864e5/36e5); return d>0 ? d+' día'+(d>1?'s':'')+' y '+h+' h' : h+' h'; }
+function ligaHome(){
+  const ws = weekStartK(dkey()), tab = leagueTable(ws,S.league.lv), i = tab.findIndex(x=>x.me), me = tab[i], ahead = tab[i-1], [e,n] = LEAGUES[S.league.lv];
+  return `<h2>Liga de la semana</h2><button class="srow" data-a="go" data-v="liga"><span class="ic">${e}</span><span class="tx"><b>Liga ${n} · vas ${i+1}º de ${tab.length}</b><small>${i===0?'¡Vas primero! Defendé el puesto 🔥':'Te faltan '+fmt0(ahead.xp-me.xp+1)+' XP para pasar a '+ahead.e+' '+esc(ahead.n)}</small></span><span class="ch">›</span></button>`;
+}
+function liga(){
+  const ws = weekStartK(dkey()), L = S.league, tab = leagueTable(ws,L.lv), pos = tab.findIndex(x=>x.me)+1, [e,n] = LEAGUES[L.lv];
+  const up = L.lv<LEAGUES.length-1, dn = L.lv>0;
+  const rows = tab.map((r,i)=>{ const z = i<3&&up ? 'up' : i>=tab.length-3&&dn ? 'down' : '';
+    return (i===3&&up?'<div class="lsep">▲ Zona de ascenso</div>':'')+(i===tab.length-3&&dn?'<div class="lsep neg">▼ Zona de descenso</div>':'')
+      +`<div class="lr ${z} ${r.me?'me':''}"><b class="ln">${i<3?['🥇','🥈','🥉'][i]:i+1}</b><span class="la">${r.e}</span><span class="lnm">${esc(r.n)}</span><b>${fmt0(r.xp)} XP</b></div>`; }).join('');
+  return `<h1>🏆 Liga</h1>
+  <div class="card" style="text-align:center"><div style="font-size:54px;line-height:1.1">${e}</div><h1 style="margin:4px 0 0">Liga ${n}</h1>
+   <div class="mut">Vas <b style="color:var(--gold)">${pos}º</b> con ${fmt0(weekXP(ws))} XP esta semana · termina en ${weekLeft(ws)}</div>
+   <div class="chips" style="justify-content:center;margin:12px 0 0">${LEAGUES.map(([x],j)=>`<span style="font-size:22px;${j===L.lv?'':'opacity:.3;filter:grayscale('+(j>L.lv?1:0)+')'}">${x}</span>`).join('')}</div></div>
+  <div class="card">${rows}</div>
+  <p class="mut">Toda la XP que ganás en la app suma: hábitos, tareas, plata, gym y comida. ${up?'Los 3 primeros suben de liga':''}${up&&dn?' y los':''}${dn?' 3 últimos bajan':''}. Premios: 🥇 🧶${PRIZES[0]} · 🥈 🧶${PRIZES[1]} · 🥉 🧶${PRIZES[2]}. Los demás jugadores son de práctica, no son personas reales.</p>
+  ${L.hist.length?`<h2>Semanas anteriores</h2><div class="card">${L.hist.slice(0,8).map(h=>`<div class="mv"><div style="font-size:22px">${LEAGUES[h.lv][0]}</div><div class="t"><div>${fmtDay(h.ws)} · terminaste ${h.pos}º</div><span class="mut">${fmt0(h.xp)} XP${h.prize?' · 🧶 '+h.prize:''}</span></div><b class="${h.res==='up'?'pos':h.res==='down'?'neg':''}">${h.res==='up'?'▲ Subiste':h.res==='down'?'▼ Bajaste':'= Igual'}</b></div>`).join('')}</div>`:''}`;
+}
+
+/* ===== Tienda ===== */
+const THEMES = {
+  noche:{n:'Noche',e:'🌙',cost:0,v:null},
+  bosque:{n:'Bosque',e:'🌲',cost:400,v:['#10241c','#163126','#1d3d30','#27523f','#2f6650']},
+  oceano:{n:'Océano',e:'🌊',cost:400,v:['#0b1d2e','#10283f','#163553','#1f4a72','#24577f']},
+  atardecer:{n:'Atardecer',e:'🌅',cost:600,v:['#2a1426','#361a33','#472243','#5c2c57','#6d3567']},
+  carbon:{n:'Carbón',e:'🖤',cost:600,v:['#111214','#18191c','#212327','#2d3036','#373b42']}
+};
+function applyTheme(){
+  const t = THEMES[S.theme]||THEMES.noche, st = document.documentElement.style, keys = ['--bg','--bg2','--card','--card2','--line'];
+  keys.forEach((k,i)=>t.v ? st.setProperty(k,t.v[i]) : st.removeProperty(k));
+  const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = t.v ? t.v[0] : '#171a33';
+}
+const REWARD_IDEAS = [['🎬 Noche de peli',150],['🍕 Comer una pizza',300],['🎮 Una tarde de juegos',200],['🍦 Un helado',100],['👟 Algo nuevo para el gym',1500]];
+function tienda(){
+  const shopAcc = ACCS.filter(a=>a.cost);
+  const buyBtn = (k,cost,own,label) => own ? `<span class="mut" style="flex:none">${label||'✓ Tuyo'}</span>` : `<button class="mini" data-a="s_buy" data-k="${k}" ${S.coins>=cost?'':'disabled style="opacity:.45"'}>🧶 ${fmt0(cost)}</button>`;
+  return '<button class="ghost" data-a="go" data-v="oveja">← Mi oveja</button>'+`<h1>🛍️ Tienda</h1>
+  <div class="card" style="text-align:center"><div class="mut">Tus ovillos</div><div style="font-size:40px;font-weight:900">🧶 ${fmt0(S.coins)}</div><div class="mut">Ganás 1 por cada 2 XP, y más si quedás en el podio de la liga.</div></div>
+  <h2>🎁 Premios reales</h2><div class="card"><p class="mut" style="margin-top:0">Ponete precio a algo que te guste. Cuando juntes los ovillos, lo canjeás y te lo das sin culpa: te lo ganaste.</p>
+   ${S.rewards.map(r=>`<div class="mv"><div class="t"><div><b>${esc(r.n)}</b></div><span class="mut">🧶 ${fmt0(r.cost)}</span></div><button class="mini" data-a="s_redeem" data-id="${r.id}" ${S.coins>=r.cost?'':'disabled style="opacity:.45"'}>Canjear</button><button class="ghost" data-a="s_rdel" data-id="${r.id}" aria-label="Borrar">✕</button></div>`).join('') || '<div class="chips">'+REWARD_IDEAS.map(([n,c],i)=>`<button class="chip" data-a="s_ridea" data-v="${i}">${n} · 🧶${c}</button>`).join('')+'</div>'}
+   <div class="qfrow" style="margin:10px 0 0"><input id="rw-n" placeholder="Premio (ej: salir a comer)" maxlength="40" style="flex:2"><input id="rw-c" inputmode="numeric" placeholder="🧶" style="flex:1"><button class="btn dim" style="width:auto" data-a="s_radd">+</button></div>
+   ${(S.redeemed||[]).length?`<p class="mut" style="margin:10px 0 0">Canjeados: ${S.redeemed.slice(-5).reverse().map(x=>esc(x.n)).join(' · ')}</p>`:''}</div>
+  <h2>🧊 Protección</h2><div class="card"><div class="mv"><div style="font-size:26px">🧊</div><div class="t"><div><b>Congelador de racha</b></div><span class="mut">Si un día no podés, te salva la racha. Tenés ${S.freezes} (máximo 3)</span></div>${S.freezes>=3?'<span class="mut">Lleno</span>':buyBtn('freeze',150,false)}</div></div>
+  <h2>🎨 Colores de la app</h2><div class="card">${Object.entries(THEMES).map(([k,t])=>{ const own = !t.cost || S.owned.includes('th_'+k), on = (S.theme||'noche')===k;
+    return `<div class="mv"><div style="width:34px;height:34px;border-radius:10px;flex:none;background:${t.v?`linear-gradient(135deg,${t.v[0]},${t.v[3]})`:'linear-gradient(135deg,#171a33,#313775)'};border:2px solid var(--line)"></div><div class="t"><div><b>${t.e} ${t.n}</b></div></div>${on?'<span class="pos" style="flex:none">✓ Puesto</span>':own?`<button class="mini" data-a="s_theme" data-k="${k}">Usar</button>`:buyBtn('th_'+k,t.cost,false)}</div>`; }).join('')}</div>
+  <h2>🐑 Ropa para tu oveja</h2><div class="card">${shopAcc.map(a=>`<div class="mv"><div style="font-size:26px">${a.e}</div><div class="t"><div><b>${a.n}</b></div><span class="mut">${S.owned.includes(a.id)?'Ponétela en Mi oveja → Ropero':'Se compra con ovillos'}</span></div>${buyBtn(a.id,a.cost,S.owned.includes(a.id))}</div>`).join('')}
+   <p class="mut" style="margin:8px 0 0">La otra ropa se desbloquea subiendo de nivel.</p></div>`;
+}
+Object.assign(FIT, {
+  s_buy: b => { const k = b.dataset.k;
+    const cost = k==='freeze' ? 150 : k.startsWith('th_') ? THEMES[k.slice(3)].cost : (ACCS.find(a=>a.id===k)||{}).cost;
+    if(!cost || S.coins<cost){ toast('Te faltan ovillos 🧶'); return false; }
+    if(k==='freeze'){ if(S.freezes>=3){ toast('Ya tenés 3'); return false; } S.freezes++; }
+    else { if(S.owned.includes(k)) return false; S.owned.push(k); }
+    S.coins -= cost;
+    if(k.startsWith('th_')){ S.theme = k.slice(3); applyTheme(); }
+    else if(k!=='freeze'){ const a = ACCS.find(x=>x.id===k); S.eq[a.slot] = a.id; }
+    save(); confetti(); toast(k==='freeze'?'🧊 Congelador comprado':k.startsWith('th_')?'🎨 Colores nuevos puestos':'🐑 ¡Ya la tiene puesta!'); },
+  s_theme: b => { S.theme = b.dataset.k; applyTheme(); save(); },
+  s_ridea: b => { const [n,c] = REWARD_IDEAS[Number(b.dataset.v)]; S.rewards.push({id:uid(), n, cost:c}); save(); },
+  s_radd: () => { const n = $('#rw-n').value.trim(), c = parseInt($('#rw-c').value); if(!n){ toast('Escribí el premio'); return false; } if(!(c>0)){ toast('Ponele un precio en ovillos'); return false; }
+    S.rewards.push({id:uid(), n:n.slice(0,40), cost:c}); save(); toast('🎁 Premio agregado'); },
+  s_rdel: b => { if(!confirm('¿Borrar este premio?')) return false; S.rewards = S.rewards.filter(r=>r.id!==b.dataset.id); save(); },
+  s_redeem: b => { const r = S.rewards.find(x=>x.id===b.dataset.id); if(!r || S.coins<r.cost) return false;
+    if(!confirm('¿Canjear "'+r.n+'" por 🧶 '+r.cost+'?')) return false;
+    S.coins -= r.cost; S.redeemed.push({n:r.n, date:dkey()}); checkBadges(); save(); popup({e:'🎉', t:'¡Premio canjeado!', d:r.n+'. Te lo ganaste, disfrutalo 🐑'}); }
+});
+
 function logros(){
   const got = S.badges.length;
   return '<button class="ghost" data-a="go" data-v="oveja">← Mi oveja</button>'+`<h1>🏅 Logros <span class="mut">${got}/${BADGES.length}</span></h1><div class="bgrid">${BADGES.map(b=>{
@@ -1693,10 +1820,11 @@ function logros(){
 function oveja(){
   const lv = level(S.xp);
   return `<div style="text-align:center"><button class="petbtn" data-a="pet" aria-label="Tocar a la oveja">${sheep(170)}</button><h1 style="margin:0">${title(lv)}</h1><div class="mut">Nivel ${lv} · ${S.xp} XP</div><div class="bubble nb" style="margin:14px auto 0;max-width:320px">${sheepSays()}</div></div>
-  <button class="btn dim" data-a="go" data-v="logros" style="margin-top:14px">🏅 Mis logros · ${S.badges.length}/${BADGES.length}</button>
+  <button class="btn gold" data-a="go" data-v="tienda" style="margin-top:14px">🛍️ Tienda · 🧶 ${fmt0(S.coins)}</button>
+  <button class="btn dim" data-a="go" data-v="logros" style="margin-top:10px">🏅 Mis logros · ${S.badges.length}/${BADGES.length}</button>
   <h2>Ropero</h2><div class="acc">${ACCS.map(a=>{
-    const ok = lv>=a.lv, on = S.eq[a.slot]===a.id;
-    return `<button class="${on?'on':''} ${ok?'':'lk'}" data-a="${ok?'eq':'none'}" data-id="${a.id}">${ok?a.e:'🔒'}<small>${ok?a.n:'Nv '+a.lv}</small></button>`; }).join('')}</div>
+    const ok = a.cost ? S.owned.includes(a.id) : lv>=a.lv, on = S.eq[a.slot]===a.id;
+    return `<button class="${on?'on':''} ${ok?'':'lk'}" ${ok?`data-a="eq" data-id="${a.id}"`:a.cost?'data-a="go" data-v="tienda"':'data-a="none"'}>${ok?a.e:a.cost?a.e:'🔒'}<small>${ok?a.n:a.cost?'🧶 '+a.cost:'Nv '+a.lv}</small></button>`; }).join('')}</div>
   <h2>Tus números</h2><div class="stats"><div><b>${S.activeDays.length}</b><span class="mut">días activos</span></div><div><b>${S.best}</b><span class="mut">mejor racha</span></div><div><b>${habitTotal()}</b><span class="mut">hábitos hechos</span></div><div><b>${S.money.length}</b><span class="mut">movimientos</span></div></div>`;
 }
 
@@ -1768,7 +1896,8 @@ function ajustes(){
 
 function render(){
   if((view==='gym'||view==='comida') && !unlocked(view)) view='home';
-  const f = {home,intenciones,habitos,tareas,plata,gym,comida,logros,oveja,ajustes}[view] || home;
+  const f = {home,intenciones,habitos,tareas,plata,gym,comida,logros,oveja,ajustes,liga,tienda}[view] || home;
+  applyTheme();
   $('#hud').innerHTML = hud(); $('#nav').innerHTML = nav(); $('#app').innerHTML = f();
 }
 
@@ -2072,7 +2201,7 @@ document.addEventListener('keydown', e=>{
   if(a) document.querySelector('[data-a="'+a+'"]').click();
 });
 
-reconcile(); checkBadges(); save(); render(); syncInit();
+reconcile(); leagueCheck(); checkBadges(); save(); render(); syncInit();
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 </script>
 </body>
