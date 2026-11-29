@@ -255,7 +255,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = 29, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
+const APP_VERSION = 30, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
 
 /* ===== Utilidades ===== */
 const $ = s => document.querySelector(s);
@@ -1525,6 +1525,9 @@ const FIT = {
   n_tab: b => { ntab = b.dataset.v; nm = ''; window.scrollTo(0,0); },
   n_open: b => { nm = b.dataset.m; nq = ''; ph = null; rx = null; nqty = 1; ncat = S.nut.recent.length ? 'rec' : 'rcp'; setTimeout(()=>{ const el = $('#meal-'+nm); if(el) el.scrollIntoView({block:'start',behavior:'smooth'}); },30); },
   n_close: () => { nm = ''; nq = ''; ph = null; rx = null; },
+  h_gym: () => { const doneF = S.gym.some(g=>g.date===dkey() && g.day); view = 'gym'; petMsg = null;
+    if(S.gd) gtab = 'hoy'; else if(doneF) gtab = 'prog'; else { gtab = 'hoy'; FIT.g_start({dataset:{}}); } window.scrollTo(0,0); },
+  h_gymall: () => { view = 'gym'; gtab = 'hoy'; petMsg = null; window.scrollTo(0,0); },
   h_food: () => { view = 'comida'; ntab = 'hoy'; FIT.n_open({dataset:{m:mealNow()}}); },
   n_aikey: () => { const k = $('#ai-key').value.trim(); if(!/^(sk-ant-|AIza|AQ\.)/.test(k) || k.length<20){ toast('Esa no parece una clave de Gemini (AIza… o AQ.…) ni de Claude (sk-ant-…)'); return false; } S.aiKey = k; save(); toast('📷 Fotos activadas en todos tus dispositivos'); },
   n_airm: () => { if(!confirm('¿Quitar la clave de IA? Se quita en todos tus dispositivos.')) return false; S.aiKey = ''; try{ localStorage.removeItem(AI_KEY); }catch(e){} save(); toast('Clave quitada'); },
@@ -1674,7 +1677,7 @@ function gymHome(){
     : doneF ? '✅ Fuerza hecha hoy' : `Hoy: <b>${KIND[kind][0]} ${KIND[kind][1]}</b>`;
   const wsN = gymWeekStreak();
   return `<h2>Gym</h2><div class="card"><div>${line}</div>${wsN?`<div class="mut">🔥 <b style="color:var(--orange)">${wsN} semana${wsN>1?'s':''} seguida${wsN>1?'s':''}</b> cumpliendo tu meta</div>`:''}${mac('🏋️ Fuerza',W.fz,weekGoal(),'','g')}${mac('🫀 Zona 2',W.z2,z2Goal(),' min','b')}
-   <button class="btn ${S.gd?'gold':'dim'}" data-a="go" data-v="gym" style="margin-top:12px">${S.gd?'▶️ Seguir entreno':'Ir al gym →'}</button></div>`;
+   <div class="two" style="margin-top:12px"><button class="btn ${S.gd?'gold':''}" data-a="h_gym">${S.gd?'▶️ Seguir':doneF?'📈 Avance':'▶️ '+DAYS[nextDay()].n}</button><button class="btn dim" data-a="h_gymall">Ver todo →</button></div></div>`;
 }
 
 /* ===== Foto de la comida con IA (Claude) =====
