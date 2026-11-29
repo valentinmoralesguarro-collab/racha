@@ -255,7 +255,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = 28, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
+const APP_VERSION = 29, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
 
 /* ===== Utilidades ===== */
 const $ = s => document.querySelector(s);
@@ -1493,12 +1493,22 @@ function gymProg(){
       <div class="cols" style="height:56px">${sh.map(p=>`<div class="col" title="${fmtDay(p.d)}: ${fmt1(p.v)}${un}"><i class="i" style="height:${Math.max(6,p.v/mx*100)}%"></i></div>`).join('')}</div>
       <div class="mut" style="font-size:12px;margin-top:2px">Última: ${fmt1(sh[sh.length-1].v)}${un} · ${pts.length} ${pts.length===1?'sesión':'sesiones'}</div></div>`;
   }).join('');
-  const hist = S.gym.map(g=>({d:g.date, e:'💪', t:g.tipo, s:g.nota||''})).concat(S.cardio.map(c=>{ const x = CT.find(y=>y[0]===c.t)||CT[3]; return {d:c.date, e:x[1], t:x[2], s:c.min+' min'}; }))
+  // Kilos levantados: total, esta semana, este mes y las últimas 8 semanas
+  const vOf = g => sessVolume(g.ex||[]), totV = totalVolume(), hvT = heavyOf(totV), ws0 = weekStartK(dkey()), mk = dkey().slice(0,7);
+  const wkV = S.gym.filter(g=>g.date>=ws0).reduce((a,g)=>a+vOf(g),0), moV = S.gym.filter(g=>g.date.startsWith(mk)).reduce((a,g)=>a+vOf(g),0);
+  const weeks = [7,6,5,4,3,2,1,0].map(i=>{ const w = addDays(ws0,-7*i), we = addDays(w,6); return {w, v:S.gym.filter(g=>g.date>=w && g.date<=we).reduce((a,g)=>a+vOf(g),0)}; }), wmx = Math.max(1,...weeks.map(x=>x.v));
+  const volCard = `<h2>🏋️ Kilos levantados</h2><div class="card"><div class="kc"><span class="mut">En total</span><b>${fmt0(totV)} kg</b><span class="mut">${hvT?'¡Más que '+hvT[1]+'!':'Terminá entrenos y mirá cómo crece'}</span></div>
+    <div class="stats" style="margin-top:10px"><div><b>${fmt0(wkV)}</b><span class="mut">kg esta semana</span></div><div><b>${fmt0(moV)}</b><span class="mut">kg este mes</span></div></div>
+    <div class="cols" style="height:70px;margin-top:12px">${weeks.map(x=>`<div class="col" title="Semana del ${fmtDay(x.w)}: ${fmt0(x.v)} kg"><i class="i" style="height:${x.v?Math.max(6,x.v/wmx*100):0}%"></i></div>`).join('')}</div>
+    <div class="labs">${weeks.map((x,i)=>`<span>${i===7?'Esta':Number(x.w.slice(8))+'/'+Number(x.w.slice(5,7))}</span>`).join('')}</div>
+    <p class="mut" style="margin:8px 0 0">Se suma kilos × repeticiones de cada serie. Los ejercicios con tu peso corporal (dominadas, fondos) no suman kilos.</p></div>`;
+  const hist = S.gym.map(g=>{ const v = vOf(g), ns = (g.ex||[]).reduce((a,e)=>a+e.sets.length,0), pr = (g.pr||[]).length, hv = heavyOf(v);
+      return {d:g.date, e:'💪', t:g.tipo, s:g.nota||'', vol:v ? `<div style="font-size:13px;margin-top:2px;white-space:normal"><b style="color:var(--gold)">${fmt0(v)} kg</b> levantados${hv?' '+hv[1].split(' ')[0]:''}${ns?' · '+ns+' series':''}${pr?' · 🏆 '+pr+' récord'+(pr>1?'s':''):''}</div>` : ''}; }).concat(S.cardio.map(c=>{ const x = CT.find(y=>y[0]===c.t)||CT[3]; return {d:c.date, e:x[1], t:x[2], s:c.min+' min'}; }))
     .sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0).slice(0,15);
-  return `<h2>🏆 Tu nivel de fuerza</h2><div class="card">${lifts}<p class="mut" style="margin:8px 0 0">Se calcula solo con tus series: cuánto podrías levantar 1 vez, comparado con tu peso. ${LIFTS.map(([,,n,t])=>n+': '+t.map((x,i)=>MEDALS[i][0]+fmt2(x)+'×').join(' ')).join(' · ')}</p></div>
+  return volCard + `<h2>🏆 Tu nivel de fuerza</h2><div class="card">${lifts}<p class="mut" style="margin:8px 0 0">Se calcula solo con tus series: cuánto podrías levantar 1 vez, comparado con tu peso. ${LIFTS.map(([,,n,t])=>n+': '+t.map((x,i)=>MEDALS[i][0]+fmt2(x)+'×').join(' ')).join(' · ')}</p></div>
   <h2>🎯 Desafíos · probalos 1 vez por mes</h2><div class="card">${tests}</div>
   <h2>Tu fuerza</h2><div class="card">${exs || '<p class="mut" style="margin:0">Terminá tu primer entreno y acá vas a ver cómo subís de peso.</p>'}</div>
-  <h2>Historial · ${S.gym.length+S.cardio.length}</h2><div class="card">${hist.length ? hist.map(h=>`<div class="mv"><div style="font-size:22px">${h.e}</div><div class="t"><div><b>${esc(h.t)}</b></div><span class="mut">${fmtDay(h.d)}${h.s?' · '+esc(h.s):''}</span></div></div>`).join('') : '<p class="mut" style="margin:0">Todavía no hay entrenos.</p>'}</div>`;
+  <h2>Historial · ${S.gym.length+S.cardio.length}</h2><div class="card">${hist.length ? hist.map(h=>`<div class="mv" style="align-items:flex-start"><div style="font-size:22px">${h.e}</div><div class="t"><div style="white-space:normal"><b>${esc(h.t)}</b></div>${h.vol||''}<span class="mut" style="white-space:normal">${fmtDay(h.d)}${h.s?' · '+esc(h.s):''}</span></div></div>`).join('') : '<p class="mut" style="margin:0">Todavía no hay entrenos.</p>'}</div>`;
 }
 /* Timer de descanso */
 const rt = {end:0, iv:0};
