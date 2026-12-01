@@ -255,7 +255,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = 32, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
+const APP_VERSION = 33, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
 
 /* ===== Utilidades ===== */
 const $ = s => document.querySelector(s);
@@ -896,7 +896,7 @@ function informes(){
    · Longevidad: proteína primero, fibra, 30 plantas distintas por semana
    ===================================================================== */
 const NMEALS = [['des','🍳','Desayuno'],['alm','🍝','Almuerzo'],['mer','🧉','Merienda'],['cen','🍲','Cena'],['sna','🍎','Snacks']];
-const FCATS = [['rec','🕘 Recientes'],['rcp','📖 Recetas'],['pla','🍲 Mis platos'],['pro','🍗 Proteínas'],['lac','🥚 Lácteos y huevos'],['ver','🥦 Verduras'],['fru','🍎 Frutas'],['car','🍚 Carbos y legumbres'],['gra','🥑 Grasas'],['arg','🧉 Clásicos'],['beb','🥤 Bebidas'],['dul','🍫 Dulces'],['mia','⭐ Mías']];
+const FCATS = [['rec','🕘 Recientes'],['rcp','📖 Recetas'],['pla','🍲 Mis platos'],['pro','🍗 Proteínas'],['lac','🥚 Lácteos y huevos'],['ver','🥦 Verduras'],['fru','🍎 Frutas'],['car','🍚 Carbos y legumbres'],['gra','🥑 Grasas'],['arg','🧉 Clásicos'],['ade','🧂 Aderezos'],['beb','🥤 Bebidas'],['dul','🍫 Dulces'],['mia','⭐ Mías']];
 const QTY = [[0.5,'½'],[1,'1'],[1.5,'1½'],[2,'2'],[3,'3']];
 const HAND_SHORT = {mano_p:'Palma prot.',mano_v:'Puño verdura',mano_c:'Mano carbos',mano_g:'Pulgar grasa'};
 function foodCol(k,g){ const d = g ? k/g : 1.5; return d<1 ? 'v' : d<2.4 ? 'a' : 'r'; }
@@ -981,6 +981,15 @@ const FOODS = [
  ['tarta','🥧','Tarta de verdura','1 porción (150 g)',150,330,10,28,20,2,'arg',1],
  ['guiso','🍲','Guiso de lentejas','1 plato (300 g)',300,360,22,45,10,12,'arg',1],
  ['medialuna','🥐','Medialuna','1 unidad (45 g)',45,180,3.5,22,9,0.6,'arg'],
+ ['mayonesa','🥚','Mayonesa','1 cda (15 g)',15,100,0.1,0.1,11,0,'ade'],
+ ['mayolight','🥚','Mayonesa light','1 cda (15 g)',15,45,0.1,1.5,4.5,0,'ade'],
+ ['ketchup','🍅','Ketchup','1 cda (17 g)',17,19,0.2,4.5,0,0,'ade'],
+ ['mostaza','🟡','Mostaza','1 cdita (5 g)',5,3,0.2,0.3,0.2,0.2,'ade'],
+ ['golf','🥫','Salsa golf','1 cda (15 g)',15,70,0.1,2,7,0,'ade'],
+ ['barbacoa','🍖','Salsa barbacoa','1 cda (17 g)',17,30,0.1,7,0.1,0,'ade'],
+ ['chimi','🌿','Chimichurri','1 cda (15 g)',15,60,0.1,0.5,6.5,0.2,'ade'],
+ ['soja','🥢','Salsa de soja','1 cda (15 ml)',15,9,1.3,1,0,0,'ade'],
+ ['vinagre','🫗','Vinagre','1 cda (15 ml)',15,3,0,0.1,0,0,'ade'],
  ['mate','🧉','Mate sin azúcar','1 termo',500,5,0,1,0,0,'beb',1],
  ['cafe','☕','Café con leche','1 taza (250 ml)',250,75,4,6,4,0,'beb'],
  ['gaseosa','🥤','Gaseosa común','1 vaso (350 ml)',350,147,0,37,0,0,'beb',0,'r'],
@@ -1006,7 +1015,7 @@ const RECIPES = [
  ['r_avenacocida','des','🥣','Avena cocida con banana y maní','Avena cocida en un vaso de leche, con banana en rodajas y 1 cda de pasta de maní arriba.',[['avena',1],['leche',1],['banana',1],['pmani',1]]],
  ['r_revuelto','des','🥑','Revuelto de 3 huevos con palta','3 huevos revueltos, 2 tostadas de pan casero y media palta pisada.',[['huevo',3],['pancasero',1],['palta',1]]],
  ['r_licuado','des','🥤','Licuado proteico','Licuá 1 scoop de proteína, 1 vaso de leche, 1 banana y 2 cdas de avena. Ideal después del gym.',[['whey',1],['leche',1],['banana',1],['avena',0.5]]],
- ['r_arrozatun','alm','🍚','Arroz con atún y huevo','Arroz cocido con 1 lata de atún, 2 huevos (duros, revueltos o mezclados en el arroz) y un chorrito de aceite. Rápido, barato y con mucha proteína.',[['arroz',1.5],['atun',1],['huevo',2],['aceite',0.5]]],
+ ['r_arrozatun','alm','🍚','Arroz con atún y huevo','Arroz cocido con 1 lata de atún, 2 huevos (duros, revueltos o mezclados en el arroz), un chorrito de aceite y mayonesa. Rápido, barato y con mucha proteína.',[['arroz',1.5],['atun',1],['huevo',2],['aceite',0.5],['mayonesa',1]]],
  ['r_garbapollo','alm','🫘','Garbanzos salteados con pollo','Salteá cebolla y morrón en aceite de oliva, sumá pollo en cubos y garbanzos cocidos, y al final un puño de espinaca. Comino y pimentón quedan bárbaro.',[['garbanzos',1],['pollo',1],['cebolla',1],['morron',1],['espinaca',1],['aceite',1]]],
  ['r_lentarroz','alm','🍛','Lentejas con arroz y huevo','Lentejas y arroz (juntos son proteína completa), con 2 huevos duros o a la plancha y tomate.',[['lentejas',1],['arroz',1],['huevo',2],['tomate',1]]],
  ['r_milapure','alm','🥩','Milanesa al horno con puré y ensalada','1 milanesa al horno, puré de 1 papa y ensalada de lechuga y tomate con aceite de oliva.',[['mila',1],['papa',1],['ensalada',1],['tomate',1],['aceite',0.5]]],
