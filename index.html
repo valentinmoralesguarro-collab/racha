@@ -255,7 +255,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = 31, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
+const APP_VERSION = 32, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
 
 /* ===== Utilidades ===== */
 const $ = s => document.querySelector(s);
@@ -989,6 +989,7 @@ const FOODS = [
  ['vino','🍷','Vino','1 copa (150 ml)',150,125,0,4,0,0,'beb',0,'r'],
  ['fernet','🥃','Fernet con coca','1 vaso (300 ml)',300,210,0,27,0,0,'beb',0,'r'],
  ['chocolate','🍫','Chocolate amargo 70%','2 cuadraditos (20 g)',20,120,1.6,9,8.5,2.2,'dul',1],
+ ['brownie','🍫','Brownie','1 porción (60 g)',60,270,3.5,35,13,1.5,'dul'],
  ['alfajor','🍪','Alfajor','1 unidad (50 g)',50,230,3,32,10,1,'dul'],
  ['miel','🍯','Miel','1 cda (21 g)',21,64,0,17,0,0,'dul'],
  ['azucar','🧂','Azúcar','1 cdita (5 g)',5,20,0,5,0,0,'dul'],
@@ -1005,6 +1006,7 @@ const RECIPES = [
  ['r_avenacocida','des','🥣','Avena cocida con banana y maní','Avena cocida en un vaso de leche, con banana en rodajas y 1 cda de pasta de maní arriba.',[['avena',1],['leche',1],['banana',1],['pmani',1]]],
  ['r_revuelto','des','🥑','Revuelto de 3 huevos con palta','3 huevos revueltos, 2 tostadas de pan casero y media palta pisada.',[['huevo',3],['pancasero',1],['palta',1]]],
  ['r_licuado','des','🥤','Licuado proteico','Licuá 1 scoop de proteína, 1 vaso de leche, 1 banana y 2 cdas de avena. Ideal después del gym.',[['whey',1],['leche',1],['banana',1],['avena',0.5]]],
+ ['r_arrozatun','alm','🍚','Arroz con atún y huevo','Arroz cocido con 1 lata de atún, 2 huevos (duros, revueltos o mezclados en el arroz) y un chorrito de aceite. Rápido, barato y con mucha proteína.',[['arroz',1.5],['atun',1],['huevo',2],['aceite',0.5]]],
  ['r_garbapollo','alm','🫘','Garbanzos salteados con pollo','Salteá cebolla y morrón en aceite de oliva, sumá pollo en cubos y garbanzos cocidos, y al final un puño de espinaca. Comino y pimentón quedan bárbaro.',[['garbanzos',1],['pollo',1],['cebolla',1],['morron',1],['espinaca',1],['aceite',1]]],
  ['r_lentarroz','alm','🍛','Lentejas con arroz y huevo','Lentejas y arroz (juntos son proteína completa), con 2 huevos duros o a la plancha y tomate.',[['lentejas',1],['arroz',1],['huevo',2],['tomate',1]]],
  ['r_milapure','alm','🥩','Milanesa al horno con puré y ensalada','1 milanesa al horno, puré de 1 papa y ensalada de lechuga y tomate con aceite de oliva.',[['mila',1],['papa',1],['ensalada',1],['tomate',1],['aceite',0.5]]],
@@ -1015,6 +1017,7 @@ const RECIPES = [
  ['r_guiso','cen','🍲','Guiso de lentejas con carne','Lentejas con carne magra, zapallo, zanahoria, cebolla y morrón. Ideal para hacer de más y congelar.',[['lentejas',1.5],['bife',0.5],['zapallo',1],['zanahoria',1],['cebolla',1],['morron',1]]],
  ['r_tortilla','cen','🥔','Tortilla de papas','Tortilla de papa y cebolla con 3 huevos, cocida con poco aceite. Con ensalada al lado.',[['huevo',3],['papa',1],['cebolla',1],['aceite',1],['ensalada',1]]],
  ['r_sandatun','cen','🥪','Sándwich de atún y huevo','Pan casero con atún, huevo duro, tomate y hojas verdes.',[['pancasero',1],['atun',1],['huevo',1],['tomate',0.5],['ensalada',0.5]]],
+ ['r_brownie','mer','🍫','Brownie','1 porción de brownie (unos 60 g). Si lo acompañás con un vaso de leche o un yogur, sumás proteína.',[['brownie',1]]],
  ['r_matericota','mer','🧉','Mate con tostadas y ricota','Un termo de mate con 2 tostadas de pan casero con ricota.',[['mate',1],['pancasero',1],['ricota',1]]],
  ['r_yoggranola','mer','🍓','Yogur con granola y frutillas','1 pote de yogur con media taza de granola y frutillas.',[['yogur',1],['granola',0.5],['frutillas',1]]],
  ['r_bananamani','sna','🍌','Banana con pasta de maní','1 banana con 1 cda de pasta de maní. Rápido antes del gym.',[['banana',1],['pmani',1]]],
@@ -1167,9 +1170,10 @@ function openRecipe(src, R){ rxq = ''; rx = {src, id:R.id, n:R.n, e:R.e, items:R
 const scaled = it => { const f = it.q/it.base, r = v => Math.round((v||0)*f*10)/10; return Object.assign({}, it, {k:Math.round(it.k*f), p:r(it.p), c:r(it.c), f:r(it.f), fb:r(it.fb)}); };
 function rxResults(){
   const q = norm(rxq.trim());
-  const l = q ? allFoods().filter(x=>norm(x.n).includes(q)) : S.nut.recent.map(foodById).filter(Boolean).concat(['huevo','banana','aceite','queso','palta','pancasero'].map(foodById)).filter((x,i,a)=>x && a.indexOf(x)===i);
+  if(!q) return '';   // solo buscador: sin sugeridos
+  const l = allFoods().filter(x=>norm(x.n).includes(q));
   if(!l.length) return '<p class="mut" style="margin:6px 2px 0">No lo encontré. Podés crearlo en "⭐ Crear alimento propio" y después sumarlo.</p>';
-  return (q?'':'<div class="mut" style="margin:6px 2px 4px">Sugeridos:</div>')+l.slice(0,6).map(x=>`<button class="fr" data-a="rx_addf" data-id="${x.id}" style="background:var(--card)"><span style="font-size:22px">${esc(x.e)}</span><span class="t"><b>${esc(x.n)}</b><small>${esc(x.u)} · ${fmt0(x.k)} kcal · ${fmt0(x.p)} g prot</small></span><span class="xp">+</span></button>`).join('');
+  return l.slice(0,6).map(x=>`<button class="fr" data-a="rx_addf" data-id="${x.id}" style="background:var(--card)"><span style="font-size:22px">${esc(x.e)}</span><span class="t"><b>${esc(x.n)}</b><small>${esc(x.u)} · ${fmt0(x.k)} kcal · ${fmt0(x.p)} g prot</small></span><span class="xp">+</span></button>`).join('');
 }
 function recipeEditor(){
   const its = rx.items.map(scaled), on = its.filter((x,i)=>rx.items[i].on), sum = k => on.reduce((a,x)=>a+x[k],0);
@@ -1199,6 +1203,7 @@ function recipesList(q){
 function foodResults(){
   const q = norm(nq.trim()); let l;
   if(q){ const rq = recipesList(q); l = allFoods().filter(x=>x.cat!=='mano' && norm(x.n).includes(q)); if(rq) return rq + (l.length ? l.slice(0,40).map(foodRow).join('') : ''); }
+  else if(!ncat) return '<p class="mut" style="margin:8px 2px 2px;text-align:center">🔎 Escribí qué comiste y te lo busco.<br>O tocá una categoría si querés ver opciones.</p>';
   else if(ncat==='rcp') return recipesList('') + '<p class="mut" style="margin:8px 2px 0">¿Tenés una receta tuya? Anotá sus ingredientes en una comida y tocá "⭐ Guardar como plato". Queda en 🍲 Mis platos.</p>';
   else if(ncat==='rec') l = S.nut.recent.map(foodById).filter(Boolean);
   else if(ncat==='pla'){
@@ -1532,7 +1537,7 @@ function tickRest(){
 /* Acciones de Comida y Gym (las llama el manejador de clics). Devolver false = no redibujar. */
 const FIT = {
   n_tab: b => { ntab = b.dataset.v; nm = ''; window.scrollTo(0,0); },
-  n_open: b => { nm = b.dataset.m; nq = ''; ph = null; rx = null; nqty = 1; ncat = S.nut.recent.length ? 'rec' : 'rcp'; setTimeout(()=>{ const el = $('#meal-'+nm); if(el) el.scrollIntoView({block:'start',behavior:'smooth'}); },30); },
+  n_open: b => { nm = b.dataset.m; nq = ''; ph = null; rx = null; nqty = 1; ncat = ''; setTimeout(()=>{ const el = $('#meal-'+nm); if(el) el.scrollIntoView({block:'start',behavior:'smooth'}); const q = $('#nf-q'); if(q) q.focus({preventScroll:true}); },30); },
   n_close: () => { nm = ''; nq = ''; ph = null; rx = null; },
   h_gym: () => { const doneF = S.gym.some(g=>g.date===dkey() && g.day); view = 'gym'; petMsg = null;
     if(S.gd) gtab = 'hoy'; else if(doneF) gtab = 'prog'; else { gtab = 'hoy'; FIT.g_start({dataset:{}}); } window.scrollTo(0,0); },
@@ -1543,7 +1548,7 @@ const FIT = {
   n_ptog: b => { const i = Number(b.dataset.i); ph.sel[i] = !ph.sel[i]; },
   n_pclear: () => { ph = null; },
   n_padd: () => { if(!ph || !ph.items) return false; const its = ph.items.filter((x,i)=>ph.sel[i]); ph = null; its.forEach(x=>logFood(nm, x, 1)); },
-  n_cat: b => { ncat = b.dataset.v; nq = ''; rx = null; },
+  n_cat: b => { ncat = ncat===b.dataset.v ? '' : b.dataset.v; nq = ''; rx = null; },   // tocarla de nuevo la cierra
   n_qty: b => { nqty = Number(b.dataset.v); },
   n_add: b => { const x = foodById(b.dataset.id); if(!x || !nm) return false; logFood(nm, x, nqty); },
   n_del: b => { const t = dkey(); S.nut.log[t] = (S.nut.log[t]||[]).filter(x=>x.id!==b.dataset.id); save(); },
