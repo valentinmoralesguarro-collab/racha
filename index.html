@@ -255,7 +255,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = 30, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
+const APP_VERSION = 31, APP_BUILD = '27 nov 2026';   // subir junto con CACHE en sw.js
 
 /* ===== Utilidades ===== */
 const $ = s => document.querySelector(s);
@@ -1304,7 +1304,7 @@ const EX = {
  plancha:{n:'Plancha lateral',e:'📐',s:2,r:[20,40],u:'seg',rest:60,nokg:1,uni:1,cue:'Codo debajo del hombro, cadera alta, cuerpo en línea. Respirá normal.',alt:'Plancha frontal'},
  pbanca:{n:'Press de banca con barra',e:'🏋️',s:4,r:[6,8],rest:150,inc:2.5,cue:'Omóplatos juntos y abajo, pies firmes. Bajá la barra controlada a la parte baja del pecho y empujá. Usá los topes de seguridad o pedí que te asistan.',alt:'Press de banca en máquina'},
  pincm:{n:'Press inclinado con mancuernas',e:'📐',s:3,r:[8,10],rest:90,inc:2,cue:'Banco a 30°, codos a unos 45°. Bajá hasta sentir el pecho estirado.',alt:'Press inclinado en máquina'},
- lat:{n:'Elevaciones laterales',e:'🦅',s:3,r:[12,15],rest:60,inc:1,cue:'Subí hasta la altura de los hombros con el codo apenas flexionado, sin balancearte. En polea es todavía mejor.',alt:'Elevaciones laterales en máquina'},
+ lat:{n:'Elevaciones laterales',e:'🦅',s:4,r:[12,15],rest:60,inc:1,cue:'Subí hasta la altura de los hombros con el codo apenas flexionado, sin balancearte. En polea es todavía mejor.',alt:'Elevaciones laterales en máquina'},
  frances:{n:'Curl francés (press francés)',e:'💥',s:3,r:[8,12],rest:90,inc:2,cue:'Barra Z o mancuernas, codos apuntando al techo y quietos. Bajá hacia la frente o detrás de la cabeza y extendé.',alt:'Extensión de tríceps en polea'},
  tricpol:{n:'Extensión de tríceps sobre la cabeza en polea',e:'🪢',s:2,r:[12,15],rest:60,inc:2.5,cue:'De espaldas a la polea: estirá bien el tríceps abajo y extendé arriba sin mover los codos.',alt:'Extensión con mancuerna a dos manos'},
  domin:{n:'Dominadas (asistidas o con lastre)',e:'🧗',s:4,r:[6,10],rest:120,nokg:1,cue:'Desde brazos estirados, subí llevando el pecho a la barra. Si no llegás a 6, usá la máquina asistida; si pasás de 10, colgate un disco.',alt:'Jalón al pecho'},
@@ -1321,6 +1321,15 @@ const EX = {
  soga:{n:'Extensión de tríceps con soga',e:'🪢',s:3,r:[10,12],rest:60,inc:2.5,cue:'Codos pegados al cuerpo; abajo, separá las puntas de la soga.',alt:'Extensión con barra en polea'},
  pajaros:{n:'Pájaros / reverse fly',e:'🐦',s:3,r:[12,15],rest:60,inc:1,cue:'En máquina o polea, abrí los brazos hacia atrás con la parte de atrás del hombro, sin encoger los trapecios.',alt:'Face pull'},
  extcuad:{n:'Extensión de cuádriceps',e:'🦿',s:3,r:[12,15],rest:60,inc:2.5,cue:'Pausa de 1 segundo arriba y bajá lento, en 3 segundos.',alt:'Sentadilla búlgara liviana'},
+ jalonpol:{n:'Jalón al pecho en polea',e:'🧗',s:4,r:[8,10],rest:90,inc:2.5,cue:'Muslos trabados, pecho alto. Bajá la barra al pecho llevando los codos hacia los bolsillos, sin balancearte, y subí lento hasta estirar. Para variar del martes, podés usar agarre neutro o cerrado.',alt:'Dominadas asistidas'},
+ predic:{n:'Curl predicador (banco Scott)',e:'💪',s:3,r:[8,12],rest:60,inc:2,cue:'Brazos apoyados en el banco, bajá hasta casi estirar el codo (sin trabarlo) y subí apretando el bíceps. Abajo es donde más trabaja: no rebotes.',alt:'Curl con barra Z'},
+ remot:{n:'Remo en T',e:'⚓',s:3,r:[8,10],rest:120,inc:5,cue:'Con la barra en T o la máquina con pecho apoyado. Espalda neutra, tirá llevando los codos hacia atrás y apretá la espalda arriba. Bajá controlado hasta estirar.',alt:'Remo con barra'},
+ pullover:{n:'Pullover en polea',e:'🌙',s:3,r:[12,15],rest:60,inc:2.5,cue:'De pie frente a la polea alta, con barra recta o soga y los brazos casi estirados. Llevá la barra hacia los muslos en arco usando la espalda, no los brazos. Subí lento hasta sentir el dorsal estirado.',alt:'Pullover con mancuerna'},
+ pecdeck:{n:'Pec deck (contractor de pecho)',e:'🦋',s:3,r:[12,15],rest:60,inc:2.5,cue:'Espalda apoyada y codos apenas flexionados a la altura del pecho. Cerrá los brazos apretando el pecho 1 segundo y abrí lento hasta sentir el estiramiento.',alt:'Aperturas en polea'},
+ crunchpol:{n:'Crunch en polea alta',e:'🧱',s:3,r:[10,15],rest:60,inc:2.5,cue:'De rodillas frente a la polea alta con la soga detrás de la cabeza. Enrollá el torso llevando los codos hacia los muslos, apretando el abdomen. La cadera no se mueve: el que trabaja es el abdomen, no los brazos.',alt:'Rueda abdominal'},
+ shrug:{n:'Encogimientos con mancuernas (trapecio)',e:'🤷',s:3,r:[10,15],rest:60,inc:2,cue:'Mancuernas pesadas a los costados, subí los hombros hacia las orejas, pausa de 1 segundo arriba y bajá lento. Sin girar los hombros. Además trabaja el agarre.',alt:'Encogimientos con barra o en máquina'},
+ pmilmaq:{n:'Press militar en máquina',e:'🙌',s:3,r:[8,12],rest:90,inc:2.5,cue:'Ajustá el asiento para que las manijas queden a la altura de los hombros. Espalda bien apoyada, empujá hasta casi estirar los codos y bajá controlado.',alt:'Press militar sentado con mancuernas'},
+ tricuni:{n:'Extensión de tríceps unilateral en polea',e:'💪',s:2,r:[10,12],rest:60,inc:1,uni:1,cue:'De a un brazo, el codo quieto. Si la hacés de espaldas a la polea con el brazo arriba de la cabeza, el tríceps trabaja más estirado y crece más; hacia abajo también sirve.',alt:'Extensión unilateral con mancuerna sobre la cabeza'},
  pecrev:{n:'Pec deck invertido (hombro posterior)',e:'🦋',s:3,r:[12,15],rest:60,inc:2.5,cue:'Sentate mirando al respaldo de la máquina de pec deck, agarrá las manijas con los brazos estirados y abrilos hacia atrás hasta la línea de los hombros. Sin encoger los trapecios.',alt:'Pájaros con mancuernas'},
  jalondisc:{n:'Jalón al pecho en máquina con discos',e:'⚙️',s:4,r:[8,10],rest:90,inc:5,cue:'Muslos bien trabados, pecho alto. Tirá llevando los codos hacia abajo y atrás, apretá la espalda abajo y subí lento hasta estirar del todo.',alt:'Jalón al pecho en polea'},
  remob:{n:'Remo con barra',e:'🚣',s:3,r:[8,10],rest:120,inc:2.5,cue:'Torso inclinado unos 45°, espalda neutra. Tirá la barra hacia el ombligo y bajala controlada.',alt:'Remo con mancuerna a una mano'},
@@ -1332,11 +1341,11 @@ const DAYS = {
  B:{n:'Día B',t:'Bisagra + tracción',ex:['pm','pmil','jalon','zanc','deadbug','colgar']},
  C:{n:'Día C',t:'Búlgaras + estabilidad',ex:['bulg','flex','remop','curlfem','face','plancha']},
  // Push / Pull / Piernas x2 — 6 días (músculo + longevidad)
- P1:{n:'Push A',t:'Pecho, hombros y tríceps',ex:['pbanca','pincm','pmil','lat','frances','tricpol'],cardio:['z2',20]},
- T1:{n:'Pull A',t:'Espalda y bíceps',ex:['jalondisc','remob','face','curlbay','martillo','colgar'],cardio:['z2',20]},
- L1:{n:'Piernas A',t:'Cuádriceps y femorales',ex:['sentb','rdl','prensa','curlfem','gemelos','pallof']},
- P2:{n:'Push B',t:'Hombros, pecho y tríceps',ex:['pmilb','pbm','fondos','apert','lat','soga'],cardio:['int',25]},
- T2:{n:'Pull B',t:'Espalda y bíceps',ex:['domin','remo','remop','pecrev','curlbay','granjero'],cardio:['z2',20]},
+ P1:{n:'Push A',t:'Pecho, hombros y tríceps',ex:['pbanca','pincm','pmilmaq','lat','frances','tricuni'],cardio:['z2',20]},
+ T1:{n:'Pull A',t:'Espalda y bíceps',ex:['jalondisc','remob','face','curlbay','martillo','shrug'],cardio:['z2',20]},
+ L1:{n:'Piernas A',t:'Cuádriceps y femorales',ex:['sentb','rdl','prensa','curlfem','gemelos','crunchpol']},
+ P2:{n:'Push B',t:'Hombros, pecho y tríceps',ex:['pmilb','pbm','pecdeck','lat','frances','soga'],cardio:['int',25]},
+ T2:{n:'Pull B',t:'Espalda y bíceps',ex:['jalonpol','remot','remop','pecrev','curlbay','predic'],cardio:['z2',20]},
  L2:{n:'Piernas B',t:'Cuádriceps, búlgaras y abdomen',ex:['hack','bulg','extcuad','curlfem','gemelos','elevpier']}
 };
 function cardioTxt(c){ if(!c) return ''; return c[0]==='int'
