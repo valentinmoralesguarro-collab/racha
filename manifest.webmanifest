@@ -1,7 +1,7 @@
 {
   "name": "Racha",
   "short_name": "Racha",
-  "description": "Hábitos, racha, plata, gym y comida, todo como un juego.",
+  "description": "H\u00e1bitos, racha, plata, gym y comida, todo como un juego.",
   "lang": "es",
   "start_url": "./index.html",
   "scope": "./",
@@ -32,7 +32,7 @@
   "shortcuts": [
     {
       "name": "Entrenar",
-      "short_name": "Entrenar",
+      "short_name": "\u200b",
       "url": "./index.html?a=entreno",
       "icons": [
         {
@@ -44,7 +44,7 @@
     },
     {
       "name": "Anotar comida",
-      "short_name": "Comida",
+      "short_name": "\u200b",
       "url": "./index.html?a=comida",
       "icons": [
         {
@@ -56,7 +56,7 @@
     },
     {
       "name": "Anotar movimiento",
-      "short_name": "Plata",
+      "short_name": "\u200b",
       "url": "./index.html?a=plata",
       "icons": [
         {
@@ -67,8 +67,8 @@
       ]
     },
     {
-      "name": "Evangelio del día",
-      "short_name": "Evangelio",
+      "name": "Evangelio del d\u00eda",
+      "short_name": "\u200b",
       "url": "./index.html?a=evangelio",
       "icons": [
         {
