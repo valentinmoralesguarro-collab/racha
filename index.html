@@ -255,7 +255,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = '34', APP_BUILD = '2 dic 2026';   // subir junto con CACHE en sw.js · grande = 34, chica = 33.1, 33.2…
+const APP_VERSION = '35', APP_BUILD = '2 dic 2026';   // subir junto con CACHE en sw.js · grande = 34, chica = 33.1, 33.2…
 // Compara versiones parte por parte: '33.10' es más nueva que '33.9'
 const verCmp = (a,b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d = (x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 
@@ -1590,6 +1590,7 @@ const FIT = {
   n_tab: b => { ntab = b.dataset.v; nm = ''; window.scrollTo(0,0); },
   n_open: b => { nm = b.dataset.m; nq = ''; ph = null; rx = null; nqty = 1; ncat = ''; setTimeout(()=>{ const el = $('#meal-'+nm); if(el) el.scrollIntoView({block:'start',behavior:'smooth'}); const q = $('#nf-q'); if(q) q.focus({preventScroll:true}); },30); },
   n_close: () => { nm = ''; nq = ''; ph = null; rx = null; },
+  atajo: b => { runAtajo(b.dataset.v); return false; },
   h_gym: () => { const doneF = S.gym.some(g=>g.date===dkey() && g.day); view = 'gym'; petMsg = null;
     if(S.gd) gtab = 'hoy'; else if(doneF) gtab = 'prog'; else { gtab = 'hoy'; FIT.g_start({dataset:{}}); } window.scrollTo(0,0); },
   h_gymall: () => { view = 'gym'; gtab = 'hoy'; petMsg = null; window.scrollTo(0,0); },
@@ -2048,6 +2049,10 @@ function ajustes(){
   }
   return sub+`<h1>🛠️ General</h1>
   ${syncCard()}
+  <h2>⚡ Accesos de un toque</h2><div class="card"><p class="mut" style="margin-top:0">Para tener cada acción como un ícono en tu pantalla de inicio (Android):<br>
+   1. Instalá Racha desde Chrome (menú ⋮ → "Instalar app").<br>2. <b style="color:var(--ink)">Mantené apretado el ícono de Racha</b>: aparecen estos accesos.<br>3. Arrastrá cada uno a la pantalla de inicio. ¡Listo, un toque!</p>
+   <div class="acc">${ATAJOS.map(([k,e,l])=>`<button data-a="atajo" data-v="${k}">${e}<small>${l}</small></button>`).join('')}</div>
+   <p class="mut" style="margin:8px 0 0">Tocalos acá para probar qué hace cada uno. Si no te aparecen al mantener apretado, esperá un día (Chrome actualiza la app sola) o desinstalala y volvé a instalarla.</p></div>
   <h2>Instalar en el celu</h2><div class="card"><p class="mut" style="margin-top:0">Abrila desde la dirección web donde esté publicada y agregala a tu pantalla de inicio:<br>🍎 <b>iPhone:</b> Safari → Compartir → "Agregar a inicio".<br>🤖 <b>Android:</b> Chrome → menú ⋮ → "Instalar app".</p>
    ${deferredPrompt?'<button class="btn blue" data-a="install">Instalar ahora</button>':''}</div>
   <h2>Fotos de comida con IA</h2><div class="card"><p class="mut" style="margin-top:0">${aiKey()?(aiProvider()==='gemini'?'✅ Activadas con Google Gemini (gratis, con límite diario). Cada foto se manda a Google para analizarla; en el plan gratis la pueden usar para mejorar sus productos.':'✅ Activadas con Claude (Anthropic). Cada foto se manda a Anthropic para analizarla y cuesta unos centavos de dólar en tu cuenta.'):'Se activan desde Comida → Agregar → "Anotar con una foto".'}</p>${aiKey()?'<button class="btn dim" data-a="n_airm">Quitar clave</button>':''}</div>
@@ -2365,6 +2370,18 @@ document.addEventListener('keydown', e=>{
 });
 
 reconcile(); leagueCheck(); checkBadges(); save(); render(); syncInit();
+/* Accesos directos de un toque: index.html?a=evangelio | entreno | comida | plata */
+const ATAJOS = [['evangelio','📖','Evangelio del día'],['entreno','🏋️','Entrenar'],['comida','🍽️','Anotar comida'],['plata','💸','Anotar movimiento']];
+function runAtajo(a){
+  if(a==='evangelio'){ location.href = 'https://sercreyente.com/'; return; }
+  Q.length = 0; $('#modal').classList.remove('on');
+  if(a==='entreno') FIT.h_gym({dataset:{}});
+  else if(a==='comida') FIT.h_food({dataset:{}});
+  else if(a==='plata'){ view = 'plata'; pv = 'anotar'; qt = 'gas'; fixQ(); }
+  else return;
+  render(); window.scrollTo(0,0);
+}
+(()=>{ const a = new URLSearchParams(location.search).get('a'); if(!a) return; history.replaceState(null,'',location.pathname); runAtajo(a); })();
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 </script>
 </body>
