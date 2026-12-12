@@ -1,5 +1,5 @@
 // Cambiá el número de versión cuando actualices la app, así los celulares bajan la nueva.
-const CACHE = 'racha-v35.2';
+const CACHE = 'racha-v36';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'atajo-evangelio.png', 'atajo-entreno.png', 'atajo-comida.png', 'atajo-plata.png'];
 
 self.addEventListener('install', e => {

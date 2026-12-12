@@ -45,8 +45,9 @@ h2{font-size:13px;margin:22px 0 8px;color:var(--mut);text-transform:uppercase;le
 .btn[disabled]{background:var(--lock);border-bottom-color:var(--lock2);color:var(--mut);cursor:default}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ghost{background:none;border:0;color:var(--mut);cursor:pointer;padding:6px 10px;font-weight:800}
-input,select{background:var(--bg2);border:2px solid var(--line);border-radius:14px;padding:11px 12px;width:100%;outline:0}
-input:focus,select:focus{border-color:var(--blue)}
+input,select,textarea{background:var(--bg2);border:2px solid var(--line);border-radius:14px;padding:11px 12px;width:100%;outline:0}
+textarea{resize:vertical;font:600 15px/1.4 inherit;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
 .stack{display:grid;gap:10px;margin-top:10px}
 /* Sheep */
 .sheepbox{display:flex;gap:10px;align-items:center;margin-bottom:12px}
@@ -61,7 +62,7 @@ input:focus,select:focus{border-color:var(--blue)}
 .q{display:flex;align-items:center;gap:12px;padding:10px;border-radius:16px;background:var(--bg2);border:2px solid var(--line);border-bottom-width:4px;margin-bottom:8px;cursor:pointer;width:100%;text-align:left}
 .q .ck{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;font-weight:900;flex:none;color:transparent}
 .q.done{border-color:var(--green2);background:#1f4a3a}.q.done .ck{background:var(--green);border-color:var(--green);color:#0d2a11}
-.q .t{flex:1}.q.done .t{text-decoration:line-through;opacity:.8}
+.q .t{flex:1}.qm{display:flex;align-items:center;gap:12px;flex:1;min-width:0;background:none;border:0;padding:0;margin:0;text-align:left;color:inherit;cursor:pointer;font:inherit}.q .mini{flex:none}.t2{flex:1;min-width:0}.anc{font-size:12px;font-weight:800;color:var(--gold);margin-top:2px}.q.done .anc{opacity:.75}.q.done .t{text-decoration:line-through;opacity:.8}
 .xp{background:#4b3d0a;color:var(--gold);border-radius:99px;padding:2px 9px;font-size:12px;font-weight:900}
 .q.done .xp{background:#1a5a35;color:#9af09f}
 .chest{font-size:40px;line-height:1}
@@ -185,6 +186,8 @@ button.dc{cursor:pointer}
 .lr.me{outline:2px solid var(--gold);background:#3b3470}.ln{width:26px;text-align:center;flex:none}.la{font-size:22px;flex:none}.lnm{flex:1;min-width:0}
 .lsep{font-size:11px;font-weight:900;color:var(--green);text-transform:uppercase;letter-spacing:.08em;margin:6px 4px}.lsep.neg{color:var(--red)}
 .hud .pill{padding:6px 8px}
+.tbl{display:grid;grid-template-columns:1fr auto auto auto;gap:8px 10px;font-size:13px;align-items:center}
+.tlink{background:none;border:0;padding:0;text-align:left;color:var(--ink);font:inherit;font-weight:800;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tlink.on{color:var(--blue)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -255,7 +258,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = '35.2', APP_BUILD = '2 dic 2026';   // subir junto con CACHE en sw.js · grande = 34, chica = 33.1, 33.2…
+const APP_VERSION = '36', APP_BUILD = '2 dic 2026';   // subir junto con CACHE en sw.js · grande = 34, chica = 33.1, 33.2…
 // Compara versiones parte por parte: '33.10' es más nueva que '33.9'
 const verCmp = (a,b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d = (x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 
@@ -283,7 +286,7 @@ function newHabit(id,name,e){ const t = dkey(); return {id,name,e,since:t,sched:
 function freshNut(){ return {prof:{sexo:'m', edad:18, alt:181, peso:72, act:'mod', obj:'subir'},platos:[],log:{},water:{},w:{},custom:[],recent:[],pok:{},tdee:0}; }
 function fresh(){return {xp:0,streak:0,best:0,freezes:0,lastActive:null,activeDays:[],chests:0,chest:{},
   habits:[newHabit('h1','Tomar agua','💧'),newHabit('h2','Moverme 10 minutos','🚶'),newHabit('h3','5 minutos de calma','🧘')],
-  done:{},skip:{},tasks:[],meals:{},gym:[],cardio:[],tests:[],gp:{dias:6,v2:1},gd:null,nut:freshNut(),money:[],intentions:[],badges:[],eq:{hat:'',face:'',neck:''},
+  done:{},skip:{},mini:{},tasks:[],meals:{},gym:[],cardio:[],tests:[],gp:{dias:6,v2:1},gd:null,nut:freshNut(),money:[],intentions:[],badges:[],eq:{hat:'',face:'',neck:''},
   accounts:[{id:'a1',name:'Efectivo',e:'💵',cur:'ARS',init:0},{id:'a2',name:'Dólares',e:'💲',cur:'USD',init:0}],cats:defaultCats(),xpLog:{},league:{lv:0,week:'',hist:[],joined:dkey()},owned:[],theme:'noche',rewards:[],redeemed:[]};}
 let S;
 try{ S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){ S = fresh(); }
@@ -293,7 +296,9 @@ function migrate(){
   if(!S.cats||!S.cats.gas||!S.cats.ing) S.cats = defaultCats();
   S.money.forEach(m=>{ if(!m.acc||!S.accounts.some(a=>a.id===m.acc)) m.acc = S.accounts[0].id; });
   if(!S.skip) S.skip = {};
+  if(!S.mini) S.mini = {};
   if(!S.tasks) S.tasks = [];
+  if(!S.pv) S.pv = {}; S.pv = Object.assign({log:{}, refl:{}, trig:{}, hsLog:{}, hs:{d:4, h:'12:00'}, book:{t:'El regreso del hijo pródigo', a:'Henri Nouwen', pg:0, tot:0}, start:dkey()}, S.pv);
   if(!S.xpLog) S.xpLog = {}; if(S.coins===undefined) S.coins = Math.floor((S.xp||0)/2);
   if(!S.league) S.league = {lv:0, week:'', hist:[]}; if(!S.league.joined) S.league.joined = dkey(); if(!S.owned) S.owned = []; if(!S.theme) S.theme = 'noche'; if(!S.rewards) S.rewards = []; if(!S.redeemed) S.redeemed = [];
   if(!S.nut) S.nut = freshNut(); else S.nut = Object.assign(freshNut(), S.nut);
@@ -534,13 +539,18 @@ function sheepPool(){
 function sheepSays(){
   if(petMsg) return petMsg;
   const pool = sheepPool(), {dn,tot} = todayStats(), seed = hashStr(dkey()+dayPart()+dn+'|'+tot);
+  // Plan de vida: si ayer no se completó, lo primero que dice es "hoy volvemos" (nunca faltes dos veces)
+  if(S.pv && pvVolver() && dayPart()!=='madrugada'){ const V = ['Ayer no se pudo, pero hoy volvemos juntos 🐑 Con una decena y el Evangelio alcanza 🙏','Caerse es humano, levantarse es de Dios 🙏 Hoy volvemos con tu plan de vida 🐑','No pasa nada por ayer: lo importante es no faltar dos veces 🐑 Empezá por lo más chiquito 📿','El Padre sale a buscarte cada día 🤍 Hoy es día de volver: una decena y listo 🐑']; return V[seed%V.length]; }
+  if(volverHab() && tot && dn<tot && dayPart()!=='madrugada'){ const V = ['Ayer se cortó, pero hoy volvemos 💪 ¡Tus hábitos dan XP doble! 🔥','¡Día de volver! Cada hábito hoy vale el doble 🔥🐑','Lo importante es no fallar dos veces: hoy todo vale doble 🔥']; return V[seed%V.length]; }
+  // A veces te recuerda una reflexión tuya del Evangelio
+  const R = reflPool(); if(R.length && dayPart()!=='madrugada' && seed%3===1) return R[Math.floor(seed/3)%R.length];
   // Cerca de la mitad de los días el mensaje es de fe (no para el que recién empieza ni de madrugada)
   if(S.habits.length && S.activeDays.length>0 && dayPart()!=='madrugada' && seed%2===0){ const f = faithPool(); return f[Math.floor(seed/2)%f.length]; }
   return pool[seed%pool.length];
 }
 function petSheep(){
   const cur = sheepSays();
-  const others = sheepPool().concat(SHEEP_EXTRA), faith = faithPool();
+  const others = sheepPool().concat(SHEEP_EXTRA), faith = faithPool().concat(reflPool());
   let m; do { const src = Math.random()<0.5 ? faith : others; m = src[Math.random()*src.length|0]; } while(m===cur);
   petMsg = m; buzz();
 }
@@ -570,7 +580,7 @@ function fixQ(){
   }
   const l = S.cats[qt]; if(!l.some(c=>c.name===qc)) qc = l.length ? l[0].name : '';
 }
-const TABOF = {home:'home',gym:'home',comida:'home',intenciones:'home',habitos:'home',tareas:'home',plata:'home',oveja:'oveja',logros:'oveja',tienda:'oveja',liga:'liga',ajustes:'ajustes'};
+const TABOF = {home:'home',vida:'home',gym:'home',comida:'home',intenciones:'home',habitos:'home',tareas:'home',plata:'home',oveja:'oveja',logros:'oveja',tienda:'oveja',liga:'liga',ajustes:'ajustes'};
 function go(v){ view=v; petMsg=null; editT=''; if(v==='ajustes'){ ajs=''; upd=''; } if(v==='plata') fixQ(); render(); window.scrollTo(0,0); }
 
 /* ===== Vistas ===== */
@@ -676,23 +686,32 @@ function tasksHome(){
   return `<h2>Tareas${open.length?' · '+open.length:''}</h2><div class="card">${rows||'<p class="mut" style="margin:0 0 10px">No tenés tareas pendientes 🎉</p>'}${open.length>3?`<div class="mut" style="margin:2px 4px 8px">y ${open.length-3} más…</div>`:''}<button class="btn dim" data-a="go" data-v="tareas">${open.length?'Ver y agregar tareas →':'+ Nueva tarea'}</button></div>`;
 }
 
+/* Hábitos atómicos en los hábitos: "después de ___", versión mínima y XP doble el día de volver */
+// Día de volver: ayer no hiciste nada (y ya venías usando la app) → hoy los hábitos dan XP doble
+const volverHab = () => { const y = addDays(dkey(),-1); return S.activeDays.some(d=>d<y) && !S.activeDays.includes(y); };
+const isMini = (id,k) => (S.mini[k||dkey()]||[]).includes(id);
+const habXP = mini => Math.round(XP.habit*(mini?0.5:1)*(volverHab()?2:1));
+function anchorTxt(h){ const a = h.after && habitById(h.after); return a ? esc(a.e)+' '+esc(a.name) : h.trig ? esc(h.trig) : ''; }
+// Ordena las misiones para que cada hábito vinculado quede justo después del suyo
+function chainOrder(due){ const out = [], add = h => { if(out.includes(h)) return; out.push(h); due.filter(x=>x.after===h.id).forEach(add); };
+  due.filter(h=>!h.after || !due.some(a=>a.id===h.after)).forEach(add); due.forEach(add); return out; }
+function nextInChain(id){ const t = dkey(), nx = dueToday().find(h=>h.after===id && !(S.done[t]||[]).includes(h.id)); if(nx) setTimeout(()=>toast('🔗 Ahora: '+nx.e+' '+nx.name),1300); }
 function home(){
   const t = dkey(), due = dueToday(), dn = S.done[t]||[], total = due.length, nDone = due.filter(h=>dn.includes(h.id)).length;
   const allDone = total>0 && nDone===total, chestOpen = !!S.chest[t];
   const restH = S.habits.filter(h=>hstat(h,t)==='rest'), skipH = S.habits.filter(h=>hstat(h,t)==='skip');
   const nInt = S.intentions.filter(i=>!i.done).length;
-  const quests = due.map(h=>{ const st = habitStreak(h); return `<button class="q ${dn.includes(h.id)?'done':''}" data-a="th" data-id="${h.id}"><div class="ck">✓</div><div class="t">${esc(h.e)} ${esc(h.name)}</div>${st>=2?`<span class="mut">🔥${st}</span>`:''}<span class="xp">+${XP.habit}</span></button>`; }).join('');
+  const quests = chainOrder(due).map(h=>{ const st = habitStreak(h), done = dn.includes(h.id), mini = done && isMini(h.id), anc = anchorTxt(h);
+    return `<div class="q ${done?'done':''}"><button class="qm" data-a="th" data-id="${h.id}"><div class="ck">✓</div><div class="t2"><span class="t">${esc(h.e)} ${esc(h.name)}</span>${mini?' <span class="mut">(mínima)</span>':''}${anc?`<div class="anc">🔗 después de ${anc}</div>`:''}</div></button>${st>=2?`<span class="mut">🔥${st}</span>`:''}${h.mini && !done?`<button class="mini" data-a="thm" data-id="${h.id}" title="${esc(h.mini)}">⚡ mín.</button>`:''}<span class="xp">+${done?habXP(mini):habXP(false)}</span></div>`; }).join('');
   const offLine = (restH.length||skipH.length) ? `<div class="mut" style="margin:2px 4px 10px">${restH.length?'😴 Hoy descansan: '+restH.map(h=>esc(h.e)+' '+esc(h.name)).join(', '):''}${restH.length&&skipH.length?' · ':''}${skipH.length?'↷ Salteados: '+skipH.map(h=>esc(h.e)+' '+esc(h.name)).join(', '):''}</div>` : '';
   const chest = chestOpen ? `<div class="chestbtn"><div class="chest">📭</div><div><b>Cofre abierto</b><div class="mut">Volvé mañana por otro</div></div></div>`
     : allDone ? `<button class="btn gold glow" data-a="chest">🎁 ¡Abrir cofre! +${XP.chest} XP</button>`
     : `<div class="chestbtn" style="opacity:.75"><div class="chest">🎁</div><div><b>Cofre del día</b><div class="mut">Cumplí todas tus misiones para abrirlo</div></div></div>`;
   return `<div class="sheepbox"><button class="petbtn l" data-a="pet" aria-label="Tocar a la oveja">${sheep(92)}</button><div class="bubble">${sheepSays()}</div></div>
-  <div class="card dios"><b>✝️ Palabra de hoy</b><div class="mut" style="margin:4px 0 0">Empezá el día con el Señor.</div>
-   <div class="stack"><a class="btn gold" href="https://sercreyente.com/" target="_blank" rel="noopener">📖 Evangelio del día</a>
-   <button class="btn dim" data-a="go" data-v="intenciones">🙏 Intenciones${nInt?' ('+nInt+')':''}</button></div></div>
+  ${vidaHome(nInt)}
   ${quickFin()}
   <h2>Misiones de hoy · ${nDone}/${total}</h2>
-  <div class="card">${quests || (S.habits.length ? '<p class="mut">Hoy no te toca ningún hábito 😴</p>' : '<p class="mut">Todavía no tenés hábitos.</p><button class="btn blue" data-a="goaj" data-s="habitos" style="margin-bottom:10px">Crear hábitos en Ajustes</button>')}${offLine}
+  <div class="card">${volverHab() && total?'<div class="mut" style="margin:0 2px 10px;color:var(--orange);font-weight:800">🔥 Día de volver: hoy tus hábitos dan XP doble</div>':''}${quests || (S.habits.length ? '<p class="mut">Hoy no te toca ningún hábito 😴</p>' : '<p class="mut">Todavía no tenés hábitos.</p><button class="btn blue" data-a="goaj" data-s="habitos" style="margin-bottom:10px">Crear hábitos en Ajustes</button>')}${offLine}
    ${S.habits.length?'<button class="btn dim" data-a="go" data-v="habitos" style="margin-top:6px">📅 Mis hábitos: rachas y calendario</button>':''}
    </div>
   <div class="card">${chest}</div>
@@ -816,7 +835,7 @@ const monthIdx = d => Number(d.slice(0,4))*12 + Number(d.slice(5,7)) - 1;
 const PERIODS = [['mes','Este mes'],['pas','Mes pasado'],['tres','3 meses'],['anio','Este año'],['todo','Todo']];
 function periodOf(p){
   const now = new Date(), cur = now.getFullYear()*12 + now.getMonth();
-  if(p==='mes')  return {s:cur,   n:1, prev:{s:cur-1,n:1}, prevLabel:'el mes pasado'};
+  if(p==='mes')  return {s:cur,   n:1, prev:{s:cur-1,n:1,upTo:now.getDate()}, prevLabel:'el mes pasado a esta altura'};
   if(p==='pas')  return {s:cur-1, n:1, prev:{s:cur-2,n:1}, prevLabel:'el mes anterior'};
   if(p==='tres') return {s:cur-2, n:3, prev:{s:cur-5,n:3}, prevLabel:'los 3 meses anteriores'};
   if(p==='anio'){ const n = now.getMonth()+1; return {s:cur-(n-1), n, prev:{s:cur-(n-1)-12,n}, prevLabel:'el mismo período del año pasado'}; }
@@ -834,7 +853,7 @@ function informes(){
   const P = periodOf(rp), nowD = new Date(), curIdx = nowD.getFullYear()*12 + nowD.getMonth();
   const inP = (m,q) => { const i = monthIdx(m.date); return i>=q.s && i<q.s+q.n; };
   const mine = S.money.filter(m=>m.tipo!=='tr' && accOf(m.acc).cur===rc);
-  const now = mine.filter(m=>inP(m,P)), before = P.prev ? mine.filter(m=>inP(m,P.prev)) : null;
+  const now = mine.filter(m=>inP(m,P)), before = P.prev ? mine.filter(m=>inP(m,P.prev) && (!P.prev.upTo || Number(m.date.slice(8,10))<=P.prev.upTo)) : null;
   const sum = (arr,t) => arr.reduce((x,m)=>m.tipo===t?x+m.monto:x,0);
   const ing = sum(now,'ing'), gas = sum(now,'gas'), bal = ing-gas;
   const catE = (n,t) => ((S.cats[t]||[]).find(c=>c.name===n) || S.cats.gas.concat(S.cats.ing).find(c=>c.name===n) || {e:'🧾'}).e;
@@ -882,10 +901,12 @@ function informes(){
     <div><b class="${bal<0?'neg':''}">${money(bal,rc)}</b><span class="mut">balance</span></div>
     <div><b>${money(Math.round(avg*100)/100,rc)}</b><span class="mut">${avgLabel}</span></div></div>
     <div style="margin-top:10px;display:grid;gap:3px">${cmp('Gastaste',gas,before?sum(before,'gas'):0,true)}${cmp('Ganaste',ing,before?sum(before,'ing'):0,false)}${saving}</div></div>
+  ${informesExtra(P,rc,'top')}
   <div class="card">${chart}</div>
   ${rg.length?`<h2>Tus principales gastos</h2><div class="card">${rankHtml(rg,gas,'gas')}</div>`:''}
   ${ri.length?`<h2>Tus principales ingresos</h2><div class="card">${rankHtml(ri,ing,'ing')}</div>`:''}
   ${big.length?`<h2>Los gastos más grandes</h2><div class="card">${big.map(m=>`<div class="mv"><div style="font-size:22px">${catE(m.cat,'gas')}</div><div class="t"><div>${esc(m.desc||m.cat)}</div><span class="mut">${esc(m.date)} · ${esc(m.cat)}</span></div><b class="neg">${money(m.monto,rc)}</b></div>`).join('')}</div>`:''}
+  ${informesExtra(P,rc,'rest')}
   <p class="mut" style="text-align:center">Los pasajes entre cuentas no cuentan como gastos ni ingresos.</p>`;
 }
 
@@ -1973,6 +1994,227 @@ Object.assign(FIT, {
     S.coins -= r.cost; S.redeemed.push({n:r.n, date:dkey()}); checkBadges(); save(); popup({e:'🎉', t:'¡Premio canjeado!', d:r.n+'. Te lo ganaste, disfrutalo 🐑'}); }
 });
 
+/* =====================================================================
+   MI PLAN DE VIDA (Movimiento Camino de Emaús)
+   · Lectio con reflexión, lectura espiritual, rosario y Hora Santa.
+   · Hábitos atómicos: "después de ___" (apilar), versión mínima y "nunca faltes dos veces".
+   · Tiene su propia racha: no da XP ni compite en la liga.
+   ===================================================================== */
+const PV_ITEMS = [['lectio','📖','Oración personal · Lectio'],['lect','📚','Lectura espiritual'],['ros','📿','Rosario meditado']];
+const MYST = {
+  goz:['Misterios gozosos',['La Anunciación','La Visitación de María a Isabel','El Nacimiento de Jesús','La Presentación en el Templo','El Niño perdido y hallado en el Templo']],
+  dol:['Misterios dolorosos',['La Oración en el Huerto','La Flagelación','La Coronación de espinas','Jesús con la cruz a cuestas','La Crucifixión y muerte de Jesús']],
+  glo:['Misterios gloriosos',['La Resurrección','La Ascensión','La venida del Espíritu Santo','La Asunción de María','La Coronación de María']],
+  lum:['Misterios luminosos',['El Bautismo en el Jordán','Las Bodas de Caná','El anuncio del Reino','La Transfiguración','La institución de la Eucaristía']]
+};
+const mystOf = k => ['glo','goz','dol','glo','lum','dol','goz'][wd(k)];   // domingo a sábado
+const DOWN = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const pvDay = k => S.pv.log[k] || {};
+const pvDone = k => { const d = pvDay(k); return !!d.lectio && !!d.lect && (d.ros||0)>=1; };   // la versión mínima también cuenta
+function pvStreak(){ let k = dkey(), n = 0; if(!pvDone(k)) k = addDays(k,-1); while(pvDone(k) && n<3000){ n++; k = addDays(k,-1); } return n; }
+function pvBest(){ const ks = Object.keys(S.pv.log).filter(pvDone).sort(); let best = 0, run = 0, prev = '';
+  ks.forEach(k=>{ run = prev && addDays(prev,1)===k ? run+1 : 1; best = Math.max(best,run); prev = k; }); return best; }
+// "Nunca faltes dos veces": ayer no se completó y hoy todavía no
+const pvVolver = () => { const y = addDays(dkey(),-1); return S.pv.start<=y && !pvDone(y) && !pvDone(dkey()); };
+const hsThisWeek = () => { const s = weekStartK(dkey()); return Object.keys(S.pv.hsLog).some(k=>k>=s && k<=addDays(s,6)); };
+function nextHS(){ let k = dkey(); for(let i=0;i<8;i++){ if(wd(k)===S.pv.hs.d) return k; k = addDays(k,1); } return dkey(); }
+function reflPool(){ const t = dkey(); return Object.entries(S.pv.refl).filter(([k,v])=>k<t && v.trim()).sort().slice(-60)
+  .map(([k,v])=>`📖 Tu reflexión del ${fmtDay(k)}: “${esc(v.trim().length>150 ? v.trim().slice(0,150)+'…' : v.trim())}”`); }
+const pvSet = (k,v) => { const t = dkey(); S.pv.log[t] = Object.assign({}, S.pv.log[t], {[k]:v}); if(!v) delete S.pv.log[t][k]; };
+function pvCelebrate(){ if(pvDone(dkey()) && !pvDay(dkey()).cel){ S.pv.log[dkey()].cel = 1; const n = pvStreak(); popup({e:'🙏', t:n>1?'¡'+n+' días seguidos!':'¡Plan de vida del día!', d:'Lectio, lectura y rosario hechos. Gracias, Señor.'}); } }
+const trigLine = k => S.pv.trig[k] ? `<div class="mut" style="font-size:12px">🔗 Después de ${esc(S.pv.trig[k])}</div>` : '';
+const trigInput = (k,ph) => `<div class="er" style="margin:10px 0 0"><span class="mut" style="flex:none">🔗 Después de</span><input class="n" data-pvt="${k}" value="${esc(S.pv.trig[k]||'')}" placeholder="${ph}" maxlength="40"></div>`;
+
+function vidaHome(nInt){
+  const t = dkey(), d = pvDay(t), st = pvStreak(), thu = wd(t)===S.pv.hs.d;
+  const row = (k,e,l) => { const v = k==='ros' ? (d.ros||0) : d[k], done = k==='ros' ? v>=1 : !!v;
+    return `<button class="q ${done?'done':''}" data-a="go" data-v="vida"><div class="ck">✓</div><div class="t">${e} ${l}${trigLine(k)}</div>${k==='ros'?`<span class="mut">${v}/5</span>`:v==='mini'?'<span class="mut">mínima</span>':''}</button>`; };
+  return `<div class="card dios"><div style="display:flex;justify-content:space-between;align-items:center"><b>✝️ Mi plan de vida</b>${st?`<span class="pill fire" style="padding:3px 9px">🔥 ${st}</span>`:''}</div>
+   ${pvVolver()?'<div class="mut" style="margin:6px 0 0;color:#ffe9a8">🐑 Ayer no se pudo. Hoy es día de volver: con la versión mínima alcanza.</div>':''}
+   <div style="margin-top:10px">${row('lectio','📖','Lectio')}${row('lect','📚','Lectura espiritual')}${row('ros','📿','Rosario')}${thu?`<button class="q ${S.pv.hsLog[t]?'done':''}" data-a="go" data-v="vida"><div class="ck">✓</div><div class="t">⛪ Hora Santa · ${S.pv.hs.h}</div></button>`:''}</div>
+   <div class="two" style="margin-top:4px"><a class="btn gold" href="https://sercreyente.com/" target="_blank" rel="noopener">📖 Evangelio</a><button class="btn dim" data-a="go" data-v="vida">Mi plan →</button></div>
+   <button class="btn dim" data-a="go" data-v="intenciones" style="margin-top:8px">🙏 Intenciones${nInt?' ('+nInt+')':''}</button></div>`;
+}
+function vida(){
+  const t = dkey(), d = pvDay(t), st = pvStreak(), B = S.pv.book, nRefl = Object.values(S.pv.refl).filter(v=>v.trim()).length;
+  const two = (k,full,mini) => `<div class="two" style="margin-top:10px"><button class="btn ${d[k]==='full'?'':'dim'}" data-a="pv_set" data-k="${k}" data-v="full">${d[k]==='full'?'✓ ':''}${full}</button><button class="btn ${d[k]==='mini'?'blue':'dim'}" data-a="pv_set" data-k="${k}" data-v="mini">${d[k]==='mini'?'✓ ':''}${mini}</button></div>`;
+  const pct = B.tot ? Math.min(100, Math.round(B.pg/B.tot*100)) : 0, mk = mystOf(t), [mn,ml] = MYST[mk], ros = d.ros||0;
+  const hsDone = hsThisWeek(), hsK = nextHS();
+  return back('🙏 Mi plan de vida')+`
+  <div class="card"><div class="stats"><div><b>🔥 ${st}</b><span class="mut">días seguidos</span></div><div><b>🏆 ${pvBest()}</b><span class="mut">mejor racha</span></div><div><b>✍️ ${nRefl}</b><span class="mut">reflexiones</span></div><div><b>📚 ${B.tot?pct+'%':(B.pg||0)+' pág.'}</b><span class="mut">del libro</span></div></div>
+   <p class="mut" style="margin:10px 0 0">El día cuenta cuando hacés Lectio, lectura y rosario, aunque sea en su versión mínima. No suma XP ni compite en la liga: es tuyo y de Dios.</p></div>
+  ${pvVolver()?'<div class="card dios"><b>🐑 Hoy es día de volver</b><div class="mut" style="margin-top:4px">Ayer no se pudo, y está bien. Lo importante es no faltar dos veces seguidas: hoy con la versión mínima alcanza.</div></div>':''}
+
+  <h2>📖 Oración personal · Lectio</h2><div class="card">
+   <a class="btn gold" href="https://sercreyente.com/" target="_blank" rel="noopener">📖 Lecturas y Evangelio del día</a>
+   <details class="det"><summary>Cómo hacer la Lectio (4 pasos)</summary><p class="mut" style="margin:6px 0 0">
+    <b style="color:var(--ink)">1. Leer:</b> leé el Evangelio despacio, dos veces. ¿Qué dice el texto?<br>
+    <b style="color:var(--ink)">2. Meditar:</b> ¿qué me dice a mí hoy? Quedate con una frase o palabra.<br>
+    <b style="color:var(--ink)">3. Orar:</b> ¿qué le respondo a Dios? Hablale con tus palabras.<br>
+    <b style="color:var(--ink)">4. Contemplar:</b> quedate en silencio con Él unos minutos.</p></details>
+   <textarea id="pv-refl" rows="4" placeholder="Mi reflexión de hoy: la palabra o frase que me quedó, lo que Dios me dice…" style="margin-top:10px">${esc(S.pv.refl[t]||'')}</textarea>
+   <div class="mut" style="font-size:12px;margin-top:4px">Tus reflexiones después te las recuerda la oveja 🐑</div>
+   ${two('lectio','Hice la Lectio','Solo leí el Evangelio')}
+   ${trigInput('lectio','ej: tomar el mate en mi altar')}</div>
+
+  <h2>📚 Lectura espiritual</h2><div class="card">
+   <div style="display:flex;gap:10px;align-items:center"><div style="font-size:30px">📕</div><div style="flex:1;min-width:0"><b>${esc(B.t)}</b><div class="mut">${esc(B.a)}${B.tot?` · página ${B.pg} de ${B.tot}`:B.pg?` · página ${B.pg}`:' · todavía sin empezar'}</div></div></div>
+   ${B.tot?`<div class="bar g" style="margin:10px 0 0"><i style="width:${pct}%"></i></div>`:''}
+   <div class="qfrow" style="margin:10px 0 0"><input id="pv-pg" inputmode="numeric" placeholder="¿Hasta qué página llegaste hoy?" autocomplete="off"><button class="btn" style="width:auto" data-a="pv_pg">Guardar</button></div>
+   ${two('lect','Leí hoy','Leí 1 página')}
+   <details class="det"><summary>Cambiar libro o total de páginas</summary><div class="stack">
+    <input id="pv-bt" value="${esc(B.t)}" placeholder="Título" maxlength="60"><input id="pv-ba" value="${esc(B.a)}" placeholder="Autor" maxlength="40">
+    <input id="pv-btot" inputmode="numeric" value="${B.tot||''}" placeholder="Total de páginas (opcional)"><button class="btn dim" data-a="pv_book">Guardar libro</button></div></details>
+   ${trigInput('lect','ej: acostarme')}</div>
+
+  <h2>📿 Rosario meditado</h2><div class="card">
+   <div class="mut">Hoy, ${DOWN[wd(t)]}, tocan los</div><b style="font-size:18px">${mn}</b>
+   <div style="margin-top:8px">${ml.map((m,i)=>`<button class="q ${ros>i?'done':''}" data-a="pv_ros" data-v="${i+1}"><div class="ck">${i+1}</div><div class="t">${m}</div></button>`).join('')}</div>
+   <div class="mut" style="font-size:12px">Tocá cada misterio al rezar su decena. Con una decena ya cuenta como versión mínima.</div>
+   ${trigInput('ros','ej: volver del gym')}</div>
+
+  <h2>⛪ Hora Santa</h2><div class="card">
+   <b>Los ${DOWN[S.pv.hs.d]} a las ${S.pv.hs.h}</b>
+   <div class="mut" style="margin-top:2px">${hsDone?'✅ Ya fuiste esta semana. ¡Qué bueno!':hsK===t?'Es hoy 🙏':'Próxima: '+fmtDay(hsK)}</div>
+   <button class="btn ${S.pv.hsLog[t]?'':'dim'}" data-a="pv_hs" style="margin-top:10px">${S.pv.hsLog[t]?'✓ Fui hoy a la Hora Santa':'Fui a la Hora Santa'}</button>
+   <details class="det"><summary>Cambiar día u hora</summary><div class="qfrow" style="margin:8px 0 0"><select id="pv-hsd">${[1,2,3,4,5,6,0].map(n=>`<option value="${n}" ${n===S.pv.hs.d?'selected':''}>${DOWN[n]}</option>`).join('')}</select><input id="pv-hst" type="time" value="${S.pv.hs.h}"></div><button class="btn dim" data-a="pv_hscfg">Guardar</button></details></div>`;
+}
+Object.assign(FIT, {
+  pv_set: b => { const k = b.dataset.k, v = b.dataset.v; pvSet(k, pvDay(dkey())[k]===v ? '' : v); save(); if(pvDay(dkey())[k]) toast(v==='mini'?'✓ Versión mínima: cuenta igual':'✓ Anotado'); pvCelebrate(); },
+  pv_ros: b => { const n = Number(b.dataset.v), cur = pvDay(dkey()).ros||0; pvSet('ros', cur===n ? n-1 : n); save(); pvCelebrate(); },
+  pv_pg: () => { const n = parseInt($('#pv-pg').value); if(!(n>=0)){ toast('Poné el número de página'); return false; }
+    S.pv.book.pg = n; pvSet('lect','full'); save(); toast(S.pv.book.tot && n>=S.pv.book.tot ? '🎉 ¡Terminaste el libro!' : '📚 Página '+n); pvCelebrate(); },
+  pv_book: () => { const t = $('#pv-bt').value.trim(); if(!t){ toast('Poné el título'); return false; }
+    const nuevo = t!==S.pv.book.t; S.pv.book = {t, a:$('#pv-ba').value.trim(), tot:parseInt($('#pv-btot').value)||0, pg:nuevo?0:S.pv.book.pg}; save(); toast('📕 Libro guardado'); },
+  pv_hs: () => { const t = dkey(); if(S.pv.hsLog[t]) delete S.pv.hsLog[t]; else { S.pv.hsLog[t] = true; toast('⛪ Gracias, Señor'); } save(); },
+  pv_hscfg: () => { S.pv.hs = {d:Number($('#pv-hsd').value), h:$('#pv-hst').value||'12:00'}; save(); toast('Guardado ✓'); }
+});
+
+/* ===== Informes extra: conclusiones, proyección, categorías, 50/30/20, hormiga, días, ahorro, dólares, cuentas ===== */
+let rcat = '';   // categoría elegida para ver su evolución
+const NEC_DEF = ['Comida','Transporte','Casa','Salud','Gym'], NOCUENTA_DEF = ['Préstamo','Prestamo','Préstamos','Prestamos'];
+// Tipo de cada categoría de gasto para la regla 50/30/20: n necesidad · g gusto · b costo de un negocio (se resta de lo que ganaste) · x no cuenta (préstamos)
+const catType = n => (S.catType||{})[n] || (NEC_DEF.includes(n) ? 'n' : NOCUENTA_DEF.includes(n) ? 'x' : 'g');
+const CT_LBL = {n:'🏠 Necesidad', g:'🎉 Gusto', b:'💼 Negocio', x:'↔ No cuenta'};
+const WDL = ['Do','Lu','Ma','Mi','Ju','Vi','Sá'], WDN = ['domingos','lunes','martes','miércoles','jueves','viernes','sábados'];
+// Pesos por dólar de un mes, sacado de tus pasajes pesos↔dólares (el mes más cercano que tenga)
+function monthRate(mi){
+  const r = {};
+  S.money.filter(m=>m.tipo==='tr').forEach(m=>{ const f = acctById(m.acc), t = acctById(m.to); if(!f || !t || f.cur===t.cur) return;
+    const ars = f.cur==='ARS' ? m.monto : m.recibido, usd = f.cur==='ARS' ? m.recibido : m.monto; if(!(ars>0 && usd>0)) return;
+    const k = monthIdx(m.date); (r[k] = r[k]||[]).push(ars/usd); });
+  const ks = Object.keys(r).map(Number); if(!ks.length) return S.rate || 0;
+  const best = ks.sort((a,b)=>Math.abs(a-mi)-Math.abs(b-mi))[0]; return r[best].reduce((a,b)=>a+b,0)/r[best].length;
+}
+function informesExtra(P, rc, part){
+  const accOf = id => acctById(id) || {cur:'ARS'}, inP = (m,q) => { const i = monthIdx(m.date); return i>=q.s && i<q.s+q.n && (!q.upTo || Number(m.date.slice(8,10))<=q.upTo); };
+  const mine = S.money.filter(m=>m.tipo!=='tr' && accOf(m.acc).cur===rc);
+  const now = mine.filter(m=>inP(m,P)), prev = P.prev ? mine.filter(m=>inP(m,P.prev)) : [];
+  const real = m => m.tipo==='gas' && !['x','b'].includes(catType(m.cat));   // ni préstamos ni costos de tus negocios son gasto personal
+  const costs = now.filter(m=>m.tipo==='gas' && catType(m.cat)==='b').reduce((a,m)=>a+m.monto,0);
+  const G = now.filter(real), gas = G.reduce((a,m)=>a+m.monto,0), ing = now.filter(m=>m.tipo==='ing').reduce((a,m)=>a+m.monto,0);
+  const byCat = arr => arr.filter(real).reduce((o,m)=>(o[m.cat]=(o[m.cat]||0)+m.monto,o),{});
+  const cNow = byCat(now), cPrev = byCat(prev), M = v => money(Math.round(v),rc);
+  const catE = n => ((S.cats.gas||[]).find(c=>c.name===n)||{e:'🧾'}).e;
+  const nowD = new Date(), curIdx = nowD.getFullYear()*12 + nowD.getMonth(), endIdx = P.s+P.n-1;
+  const monthSums = mi => { const x = mine.filter(m=>monthIdx(m.date)===mi); return {ing:x.filter(m=>m.tipo==='ing').reduce((a,m)=>a+m.monto,0), gas:x.filter(real).reduce((a,m)=>a+m.monto,0)}; };
+  const last6 = [5,4,3,2,1,0].map(i=>endIdx-i);
+  // ---- gastos hormiga: gastos chicos que se repiten
+  const amts = G.map(m=>m.monto).sort((a,b)=>a-b), med = amts.length ? amts[Math.floor(amts.length/2)] : 0, grp = {};
+  G.forEach(m=>{ const k = norm((m.desc||m.cat).trim()); const g = grp[k] = grp[k]||{n:m.desc||m.cat, cat:m.cat, c:0, t:0}; g.c++; g.t += m.monto; });
+  const hormiga = Object.values(grp).filter(g=>g.c>=3 && g.t/g.c<=med).sort((a,b)=>b.t-a.t).slice(0,5);
+  // ---- por día de la semana
+  const wdT = [0,0,0,0,0,0,0]; G.forEach(m=>{ wdT[wd(m.date)] += m.monto; });
+  const wdMax = wdT.indexOf(Math.max(...wdT)), othersAvg = (gas - wdT[wdMax]) / 6;
+  // ---- conclusiones automáticas
+  const ins = [];
+  if(ing>0) ins.push(ing>=gas ? ['pos',`💰 Ahorraste el <b>${Math.round((ing-gas)/ing*100)}%</b> de lo que ganaste (${M(ing-gas)}).`] : ['neg',`⚠️ Gastaste <b>${M(gas-ing)}</b> más de lo que ganaste.`]);
+  if(P.prev){ const ch = Object.keys({...cNow,...cPrev}).map(n=>({n, a:cNow[n]||0, b:cPrev[n]||0})).filter(x=>x.b>0 && Math.max(x.a,x.b)>=gas*0.05).map(x=>({...x, p:Math.round((x.a-x.b)/x.b*100)}));
+    const up = ch.filter(x=>x.p>=10).sort((a,b)=>(b.a-b.b)-(a.a-a.b))[0], dn = ch.filter(x=>x.p<=-10).sort((a,b)=>(a.a-a.b)-(b.a-b.b))[0];
+    if(up) ins.push(['neg',`📈 En <b>${catE(up.n)} ${esc(up.n)}</b> gastaste ${up.p}% más que ${P.prevLabel} (${M(up.a-up.b)} más).`]);
+    if(dn) ins.push(['pos',`📉 En <b>${catE(dn.n)} ${esc(dn.n)}</b> gastaste ${Math.abs(dn.p)}% menos que ${P.prevLabel}. ¡Bien ahí!`]); }
+  if(gas>0 && othersAvg>0 && wdT[wdMax]>othersAvg*1.5) ins.push(['',`📅 Los <b>${WDN[wdMax]}</b> gastás ${fmt1(wdT[wdMax]/othersAvg)} veces más que el resto de los días.`]);
+  if(hormiga[0]) ins.push(['',`🐜 <b>${esc(hormiga[0].n)}</b>: ${hormiga[0].c} veces, ${M(hormiga[0].t)} en total. Gastos chicos que suman.`]);
+  const big = G.slice().sort((a,b)=>b.monto-a.monto)[0]; if(big) ins.push(['',`🧾 Tu gasto más grande: <b>${esc(big.desc||big.cat)}</b> (${M(big.monto)}, ${fmtDay(big.date)}).`]);
+  let h = '';
+  if(ins.length) h += `<h2>💡 Conclusiones</h2><div class="card">${ins.map(([c,t])=>`<div class="${c}" style="font-size:14px;font-weight:700;margin:4px 0;${c?'':'color:var(--ink)'}">${t}</div>`).join('')}</div>`;
+  // ---- proyección de fin de mes
+  if(P.n===1 && P.s===curIdx && gas>0){ const d = nowD.getDate(), dim = new Date(nowD.getFullYear(), nowD.getMonth()+1, 0).getDate(), proj = gas/d*dim, left = dim-d;
+    const vs = ing>0 ? (proj>ing ? `<div class="neg" style="font-size:13px">${M(proj-ing)} más de lo que ganaste este mes</div>` : `<div class="pos" style="font-size:13px">Te sobrarían ${M(ing-proj)} de lo que ganaste</div>`) : '';
+    h += `<h2>🔮 Proyección de fin de mes</h2><div class="card"><div class="kc"><span class="mut">A este ritmo vas a gastar</span><b>${M(proj)}</b><span class="mut">llevás ${M(gas)} en ${d} días · faltan ${left} días</span></div>${vs}
+      <div class="bar" style="height:12px;margin-top:10px"><i style="width:${Math.min(100,gas/proj*100)}%;background:linear-gradient(90deg,var(--red),#ff9f9f)"></i></div>
+      ${left>0?`<p class="mut" style="margin:8px 0 0">Para no pasarte ${ing>0?'de lo que ganaste':'del ritmo actual'}, podés gastar hasta <b style="color:var(--ink)">${M(Math.max(0,((ing>0?ing:proj)-gas)/left))}</b> por día.</p>`:''}</div>`; }
+  if(part==='top') return h; h = '';
+  // ---- categorías contra el período anterior (+ evolución de una categoría)
+  if(P.prev && (gas>0 || Object.keys(cPrev).length)){
+    const rows = Object.keys({...cNow,...cPrev}).map(n=>({n, a:cNow[n]||0, b:cPrev[n]||0})).sort((x,y)=>y.a-x.a);
+    const pc = (a,b) => b>0 ? Math.round((a-b)/b*100) : null;
+    h += `<h2>📊 Categorías contra ${P.prevLabel}</h2><div class="card"><div class="tbl"><span class="mut">Categoría</span><span class="mut">Ahora</span><span class="mut">Antes</span><span></span>
+      ${rows.map(r=>{ const p = pc(r.a,r.b); return `<button class="tlink ${rcat===r.n?'on':''}" data-a="rcat" data-v="${esc(r.n)}">${catE(r.n)} ${esc(r.n)}</button><b>${M(r.a)}</b><span class="mut">${M(r.b)}</span><b class="${p===null?'':p>0?'neg':p<0?'pos':''}">${p===null?'nuevo':p===0?'=':(p>0?'▲ ':'▼ ')+Math.abs(p)+'%'}</b>`; }).join('')}</div>
+      ${rcat ? (()=>{ const v = last6.map(mi=>({mi, t:mine.filter(m=>real(m) && m.cat===rcat && monthIdx(m.date)===mi).reduce((a,m)=>a+m.monto,0)})), mx = Math.max(1,...v.map(x=>x.t));
+        return `<div style="margin-top:12px"><b>${catE(rcat)} ${esc(rcat)} · últimos 6 meses</b><div class="cols" style="height:80px">${v.map(x=>`<div class="col" title="${MN[x.mi%12]}: ${M(x.t)}"><i class="g" style="height:${x.t?Math.max(5,x.t/mx*100):0}%"></i></div>`).join('')}</div><div class="labs">${v.map(x=>`<span>${MN[x.mi%12]}</span>`).join('')}</div></div>`; })() : '<p class="mut" style="margin:8px 0 0">Tocá una categoría para ver cómo vino en los últimos 6 meses.</p>'}</div>`; }
+  // ---- regla 50/30/20
+  const net = ing - costs;   // lo que de verdad ganaste: ventas menos lo que gastaste para vender
+  if(net>0){ const nec = G.filter(m=>catType(m.cat)==='n').reduce((a,m)=>a+m.monto,0), gus = G.filter(m=>catType(m.cat)==='g').reduce((a,m)=>a+m.monto,0), aho = net-gas;
+    const bar = (lbl,v,target,col) => { const p = Math.round(v/net*100); return `<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;font-size:13px"><b>${lbl}</b><span><b class="${(target===20?p>=target:p<=target)?'pos':'neg'}">${p}%</b> <span class="mut">· ideal ${target===20?'≥':'≤'} ${target}% · ${M(v)}</span></span></div><div class="bar" style="height:12px;margin-top:4px;position:relative"><i style="width:${Math.max(0,Math.min(100,p))}%;background:${col}"></i></div></div>`; };
+    const cats = now.filter(m=>m.tipo==='gas').map(m=>m.cat).filter((x,i,a)=>a.indexOf(x)===i);
+    h += `<h2>⚖️ Regla 50/30/20</h2><div class="card"><p class="mut" style="margin:0">De lo que ganás${costs?` (ventas menos ${M(costs)} de costos de tus negocios = <b style="color:var(--ink)">${M(net)}</b>)`:''}: hasta 50% en necesidades, hasta 30% en gustos y al menos 20% ahorrado.</p>
+      ${bar('🏠 Necesidades',nec,50,'linear-gradient(90deg,var(--blue),#9be3f7)')}${bar('🎉 Gustos',gus,30,'linear-gradient(90deg,var(--orange),#ffb27a)')}${bar('💰 Ahorro',Math.max(0,aho),20,'linear-gradient(90deg,var(--green),#9af09f)')}
+      <details class="det"><summary>¿Qué es necesidad y qué es gusto?</summary><div class="mut" style="margin:6px 0">Tocá una categoría para cambiarla, o configuralas todas en Ajustes → Transferencias → Categorías de gastos. "Negocio" son los costos para vender (se restan de lo que ganaste). "No cuenta" es para préstamos.</div>
+       <div class="chips" style="flex-wrap:wrap">${cats.map(n=>`<button class="chip" data-a="ctype2" data-v="${esc(n)}">${catE(n)} ${esc(n)}: ${CT_LBL[catType(n)]}</button>`).join('')}</div></details></div>`; }
+  // ---- tus negocios: ventas, costos y ganancia de cada uno
+  const bizCosts = now.filter(m=>m.tipo==='gas' && catType(m.cat)==='b'), bizOf = c => (S.catBiz||{})[c] || '';
+  const sources = now.filter(m=>m.tipo==='ing').map(m=>m.cat).concat(bizCosts.map(m=>bizOf(m.cat)).filter(Boolean)).filter((x,i,a)=>a.indexOf(x)===i);
+  if(bizCosts.length){ const ingE = n => ((S.cats.ing||[]).find(c=>c.name===n)||{e:'💵'}).e;
+    const rows = sources.map(n=>{ const v = now.filter(m=>m.tipo==='ing' && m.cat===n).reduce((a,m)=>a+m.monto,0), c = bizCosts.filter(m=>bizOf(m.cat)===n).reduce((a,m)=>a+m.monto,0); return {n, v, c, g:v-c}; }).filter(r=>r.c>0 || r.v>0).sort((a,b)=>b.g-a.g);
+    const loose = bizCosts.filter(m=>!sources.includes(bizOf(m.cat)) || !bizOf(m.cat)).reduce((a,m)=>a+m.monto,0);
+    // sueldo sugerido: 70% de tu ganancia promedio de los últimos 3 meses completos (el resto queda de colchón en el negocio)
+    const last3 = [3,2,1].map(i=>curIdx-i), avgNet = last3.map(mi=>{ const x = mine.filter(m=>monthIdx(m.date)===mi); return x.filter(m=>m.tipo==='ing').reduce((a,m)=>a+m.monto,0) - x.filter(m=>m.tipo==='gas' && catType(m.cat)==='b').reduce((a,m)=>a+m.monto,0); }).reduce((a,b)=>a+b,0)/3;
+    h += `<h2>💼 Tus negocios</h2><div class="card">${rows.map(r=>`<div class="blk"><div style="display:flex;justify-content:space-between;gap:8px"><b>${ingE(r.n)} ${esc(r.n)}</b><b class="${r.g>=0?'pos':'neg'}">${M(r.g)}</b></div>
+      <div class="mut" style="font-size:13px">Vendiste ${M(r.v)} · costos ${M(r.c)}${r.v>0?` · te quedó el ${Math.round(r.g/r.v*100)}%`:''}</div>
+      ${r.v>0?`<div class="bar" style="height:8px;margin-top:6px"><i style="width:${Math.max(0,Math.min(100,r.g/r.v*100))}%;background:linear-gradient(90deg,var(--green),#9af09f)"></i></div>`:''}</div>`).join('')}
+      ${loose?`<p class="mut" style="margin:0 0 8px">Hay ${M(loose)} de costos sin negocio asignado. Elegí a qué negocio pertenecen en Ajustes → Transferencias → Categorías de gastos.</p>`:''}
+      <div class="mut">Ganancia total del período: <b style="color:var(--ink)">${M(net)}</b></div></div>
+      ${avgNet>0 && rc==='ARS'?`<h2>🧾 Tu sueldo sugerido</h2><div class="card"><div class="kc"><span class="mut">Podés pagarte por mes</span><b>${M(Math.round(avgNet*0.7/1000)*1000)}</b><span class="mut">70% de tu ganancia promedio de los últimos 3 meses (${M(avgNet)})</span></div>
+       <p class="mut" style="margin:10px 0 0">El 30% restante queda en el negocio como <b style="color:var(--ink)">colchón</b> para los meses flojos y para reinvertir (filamento, insumos). Hacelo con un pasaje de tu cuenta Negocio a tu cuenta Personal una vez por mes.</p></div>`:''}`; }
+  // ---- gastos hormiga
+  if(G.length) h += `<h2>🐜 Gastos hormiga</h2><div class="card">${hormiga.length ? hormiga.map(g=>`<div class="mv"><div style="font-size:22px">${catE(g.cat)}</div><div class="t"><div><b>${esc(g.n)}</b></div><span class="mut">${g.c} veces · promedio ${M(g.t/g.c)}</span></div><b class="neg">${M(g.t)}</b></div>`).join('')
+    + `<p class="mut" style="margin:8px 0 0">Gastos chicos que se repiten (3 veces o más). Sumados: <b style="color:var(--ink)">${M(hormiga.reduce((a,g)=>a+g.t,0))}</b>, el ${Math.round(hormiga.reduce((a,g)=>a+g.t,0)/gas*100)}% de tus gastos.</p>`
+    : '<p class="mut" style="margin:0">No hay gastos chicos que se repitan mucho. Si anotás el detalle (ej: "Kiosco"), los encuentro mejor.</p>'}</div>`;
+  // ---- qué días gastás más
+  if(G.length){ const order = [1,2,3,4,5,6,0], mx = Math.max(1,...wdT);
+    let cal = '';
+    if(P.n===1){ const y = Math.floor(P.s/12), mo = P.s%12, dim = new Date(y,mo+1,0).getDate(), lead = (new Date(y,mo,1).getDay()+6)%7, dd = Array(dim).fill(0);
+      G.forEach(m=>{ dd[Number(m.date.slice(8,10))-1] += m.monto; }); const dmx = Math.max(1,...dd);
+      cal = `<div style="margin-top:14px"><b>Calendario de ${MESES[mo]}</b><div class="cal" style="margin-top:6px">${['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map(l=>`<div class="hdr">${l}</div>`).join('')}${'<div></div>'.repeat(lead)}${dd.map((v,i)=>`<div class="dc" title="${i+1}: ${M(v)}" style="${v?`background:rgba(255,107,107,${(0.18+0.82*v/dmx).toFixed(2)});color:#fff`:''}">${i+1}</div>`).join('')}</div><div class="mut" style="font-size:12px;margin-top:4px">Más rojo = más gasto ese día.</div></div>`; }
+    h += `<h2>📅 Qué días gastás más</h2><div class="card"><div class="cols" style="height:90px">${order.map(i=>`<div class="col" title="${WDN[i]}: ${M(wdT[i])}"><i class="${i===wdMax?'g':'i'}" style="height:${wdT[i]?Math.max(5,wdT[i]/mx*100):0}%;${i===wdMax?'':'opacity:.55'}"></i></div>`).join('')}</div><div class="labs">${order.map(i=>`<span>${WDL[i]}</span>`).join('')}</div>${cal}</div>`; }
+  // ---- ahorro mes a mes
+  const sv = last6.map(mi=>({mi, ...monthSums(mi)})).map(x=>({...x, p:x.ing>0 ? Math.round((x.ing-x.gas)/x.ing*100) : null}));
+  if(sv.some(x=>x.p!==null)) h += `<h2>📉 Tu ahorro mes a mes</h2><div class="card"><div class="cols" style="height:90px">${sv.map(x=>`<div class="col" title="${MN[x.mi%12]}: ${x.p===null?'sin ingresos':x.p+'%'}"><i class="${x.p<0?'g':'i'}" style="height:${x.p===null?0:Math.max(5,Math.min(100,Math.abs(x.p)))}%"></i></div>`).join('')}</div>
+    <div class="labs">${sv.map(x=>`<span>${x.p===null?'–':x.p+'%'}<br>${MN[x.mi%12]}</span>`).join('')}</div><p class="mut" style="margin:8px 0 0">Qué parte de lo que ganaste te quedó cada mes. Verde = ahorraste · rojo = gastaste de más.</p></div>`;
+  // ---- todo en dólares (con la cotización de tus pasajes)
+  if(rc==='ARS'){ const rows = last6.map(mi=>({mi, r:monthRate(mi), ...monthSums(mi)})).filter(x=>x.gas||x.ing);
+    if(rows.length) h += `<h2>💵 Tus pesos en dólares</h2><div class="card">${rows[0].r ? `<div class="tbl" style="grid-template-columns:auto 1fr 1fr auto"><span class="mut">Mes</span><span class="mut">Gastaste</span><span class="mut">Ahorraste</span><span class="mut">Dólar</span>
+      ${rows.map(x=>`<b>${MN[x.mi%12]}</b><b class="neg">${money(Math.round(x.gas/x.r),'USD')}</b><b class="${x.ing>=x.gas?'pos':'neg'}">${money(Math.round((x.ing-x.gas)/x.r),'USD')}</b><span class="mut">${money(Math.round(x.r),'ARS')}</span>`).join('')}</div>
+      <p class="mut" style="margin:8px 0 0">Con la inflación, comparar pesos de distintos meses engaña. En dólares ves si de verdad gastás más o menos. Uso la cotización de tus pasajes pesos→dólares de cada mes.</p>`
+      : '<p class="mut" style="margin:0">Para este informe necesito una cotización: hacé un pasaje de pesos a dólares (o al revés) en Anotar → Pasaje.</p>'}</div>`; }
+  // ---- evolución de tus cuentas
+  const accs = S.accounts.filter(a=>a.cur===rc);
+  if(accs.length){ const ids = accs.map(a=>a.id), endOf = mi => { const y = Math.floor(mi/12), mo = mi%12; return dkey(new Date(y,mo+1,0)); };
+    const bal = k => accs.reduce((a,x)=>a+(x.init||0),0) + S.money.filter(m=>m.date<=k).reduce((a,m)=>{
+      if(m.tipo==='ing' && ids.includes(m.acc)) return a+m.monto; if(m.tipo==='gas' && ids.includes(m.acc)) return a-m.monto;
+      if(m.tipo==='tr'){ if(ids.includes(m.acc)) a -= m.monto; if(ids.includes(m.to)) a += m.recibido; } return a; },0);
+    const ev = last6.map(mi=>({mi, v:bal(mi===curIdx ? dkey() : endOf(mi))})), mx = Math.max(1,...ev.map(x=>Math.abs(x.v)));
+    h += `<h2>🏦 Evolución de tus cuentas en ${rc==='USD'?'dólares':'pesos'}</h2><div class="card"><div class="cols" style="height:90px">${ev.map(x=>`<div class="col" title="${MN[x.mi%12]}: ${M(x.v)}"><i class="${x.v<0?'g':'i'}" style="height:${x.v?Math.max(5,Math.abs(x.v)/mx*100):0}%"></i></div>`).join('')}</div>
+      <div class="labs">${ev.map(x=>`<span>${MN[x.mi%12]}</span>`).join('')}</div><p class="mut" style="margin:8px 0 0">Plata total en tus cuentas al final de cada mes. Hoy: <b style="color:var(--ink)">${M(ev[ev.length-1].v)}</b>.</p></div>`; }
+  return h;
+}
+Object.assign(FIT, {
+  rcat: b => { rcat = rcat===b.dataset.v ? '' : b.dataset.v; },
+  cattype: b => { const c = S.cats.gas.find(x=>x.id===b.dataset.id); if(!c) return false; S.catType = S.catType||{}; S.catType[c.name] = b.dataset.v; save(); toast(c.e+' '+c.name+': '+CT_LBL[b.dataset.v]+(b.dataset.v==='b'?' · elegí de qué negocio':'')); },
+  ctype2: b => { const n = b.dataset.v, nx = {n:'g', g:'b', b:'x', x:'n'}[catType(n)]; S.catType = S.catType||{}; S.catType[n] = nx; save(); toast(n+': '+CT_LBL[nx]); }
+});
+
 function logros(){
   const got = S.badges.length;
   return '<button class="ghost" data-a="go" data-v="oveja">← Mi oveja</button>'+`<h1>🏅 Logros <span class="mut">${got}/${BADGES.length}</span></h1><div class="bgrid">${BADGES.map(b=>{
@@ -1992,7 +2234,9 @@ function oveja(){
 }
 
 function catRows(k){
-  return S.cats[k].map(c=>`<div class="er"><input class="e" data-f="ce" data-k="${k}" data-id="${c.id}" value="${esc(c.e)}" maxlength="4" aria-label="Emoji"><input class="n" data-f="cn" data-k="${k}" data-id="${c.id}" value="${esc(c.name)}" maxlength="24" aria-label="Nombre"><button class="ib del" data-a="delcat" data-k="${k}" data-id="${c.id}" aria-label="Borrar">✕</button></div>`).join('')
+  return S.cats[k].map(c=>`<div class="${k==='gas'?'blk':''}"><div class="er"${k==='gas'?' style="margin-bottom:6px"':''}><input class="e" data-f="ce" data-k="${k}" data-id="${c.id}" value="${esc(c.e)}" maxlength="4" aria-label="Emoji"><input class="n" data-f="cn" data-k="${k}" data-id="${c.id}" value="${esc(c.name)}" maxlength="24" aria-label="Nombre"><button class="ib del" data-a="delcat" data-k="${k}" data-id="${c.id}" aria-label="Borrar">✕</button></div>${k==='gas'?`<div class="dchips" style="margin-bottom:4px">${['n','g','b','x'].map(t=>`<button class="dch ${catType(c.name)===t?'on':''}" data-a="cattype" data-id="${c.id}" data-v="${t}" style="flex:1;font-size:11px">${CT_LBL[t]}</button>`).join('')}</div>
+     ${catType(c.name)==='b'?`<div class="er" style="margin:6px 0 4px"><span class="mut" style="flex:none">💼 ¿De qué negocio?</span><select data-f="cbiz" data-id="${c.id}" style="flex:1;width:auto;min-width:0"><option value="">— elegí —</option>${S.cats.ing.map(x=>`<option value="${esc(x.name)}" ${(S.catBiz||{})[c.name]===x.name?'selected':''}>${esc(x.e)} ${esc(x.name)}</option>`).join('')}</select></div>`:''}`:''}</div>`).join('')
+   + (k==='gas' ? '<p class="mut" style="margin:6px 0 10px">Para Informes: 🏠 Necesidad · 🎉 Gusto · 💼 Negocio (lo que gastás para vender: se resta de lo que ganaste y elegís de qué negocio es) · ↔ No cuenta (préstamos).</p>' : '')
    + `<button class="btn dim" data-a="addcat" data-k="${k}" data-focus='[data-f="cn"][data-k="${k}"]'>+ Nueva categoría</button>`;
 }
 /* ===== Versión y actualizaciones ===== */
@@ -2034,9 +2278,15 @@ function ajustes(){
     `<button class="srow" data-a="ajs" data-v="${k}"><span class="ic">${ic}</span><span class="tx"><b>${t}</b><small>${sub}</small></span><span class="ch">›</span></button>`).join('')+versionCard();
   const sub = '<button class="ghost" data-a="ajs" data-v="">← Ajustes</button>';
   if(ajs==='habitos'){
-    const hab = S.habits.map((h,i)=>`<div class="blk"><div class="er"><input class="e" data-f="he" data-id="${h.id}" value="${esc(h.e)}" maxlength="4" aria-label="Emoji"><input class="n" data-f="hn" data-id="${h.id}" value="${esc(h.name)}" maxlength="40" aria-label="Nombre"><button class="ib" data-a="mvh" data-id="${h.id}" data-d="-1" ${i===0?'disabled':''} aria-label="Subir">↑</button><button class="ib" data-a="mvh" data-id="${h.id}" data-d="1" ${i===n-1?'disabled':''} aria-label="Bajar">↓</button><button class="ib del" data-a="delh" data-id="${h.id}" aria-label="Borrar">✕</button></div>${dayChips(h)}</div>`).join('');
+    const hab = S.habits.map((h,i)=>`<div class="blk"><div class="er"><input class="e" data-f="he" data-id="${h.id}" value="${esc(h.e)}" maxlength="4" aria-label="Emoji"><input class="n" data-f="hn" data-id="${h.id}" value="${esc(h.name)}" maxlength="40" aria-label="Nombre"><button class="ib" data-a="mvh" data-id="${h.id}" data-d="-1" ${i===0?'disabled':''} aria-label="Subir">↑</button><button class="ib" data-a="mvh" data-id="${h.id}" data-d="1" ${i===n-1?'disabled':''} aria-label="Bajar">↓</button><button class="ib del" data-a="delh" data-id="${h.id}" aria-label="Borrar">✕</button></div>${dayChips(h)}
+     <div class="er" style="margin:8px 0 0"><span class="mut" style="flex:none">🔗 Después de</span><select data-f="haf" data-id="${h.id}" style="flex:1;width:auto;min-width:0"><option value="">${h.after?'— nada —':'✏️ algo que escribo'}</option>${S.habits.filter(x=>x.id!==h.id).map(x=>`<option value="${x.id}" ${h.after===x.id?'selected':''}>${esc(x.e)} ${esc(x.name)}</option>`).join('')}</select></div>
+     ${h.after?'':`<div class="er" style="margin:6px 0 0"><input class="n" data-f="htr" data-id="${h.id}" value="${esc(h.trig||'')}" placeholder="ej: servirme el mate, despertarme" maxlength="40"></div>`}
+     <div class="er" style="margin:6px 0 0"><span class="mut" style="flex:none">⚡ Versión mínima</span><input class="n" data-f="hmi" data-id="${h.id}" value="${esc(h.mini||'')}" placeholder="ej: 1 vaso, 2 minutos" maxlength="40"></div></div>`).join('');
     return sub+`<h1>🌱 Hábitos</h1><div class="card">${hab||'<p class="mut">No tenés hábitos todavía.</p>'}<button class="btn blue" data-a="addhab" data-focus='[data-f="hn"]'>+ Nuevo hábito</button>
-     <p class="mut" style="margin:10px 0 0">Elegí qué días te toca cada uno. Si borrás un hábito, deja de aparecer en tus misiones, pero lo que ya hiciste cuenta igual.</p></div>`;
+     <p class="mut" style="margin:10px 0 0">Elegí qué días te toca cada uno. Si borrás un hábito, deja de aparecer en tus misiones, pero lo que ya hiciste cuenta igual.<br>
+     🔗 <b style="color:var(--ink)">Después de:</b> pegá cada hábito a otro hábito o a algo que ya hacés. Al marcar uno, te avisa cuál sigue.<br>
+     ⚡ <b style="color:var(--ink)">Versión mínima:</b> para los días difíciles. Cuenta para la racha y da la mitad de XP.<br>
+     🔥 <b style="color:var(--ink)">Día de volver:</b> si ayer no hiciste nada, hoy tus hábitos dan XP doble.</p></div>`;
   }
   if(ajs==='transf'){
     const accs = S.accounts.map(a=>`<div class="blk"><div class="er"><input class="e" data-f="ae" data-id="${a.id}" value="${esc(a.e)}" maxlength="4" aria-label="Emoji"><input class="n" data-f="an" data-id="${a.id}" value="${esc(a.name)}" maxlength="24" aria-label="Nombre"><select data-f="ac" data-id="${a.id}" ${used(a.id)?'disabled title="Tiene movimientos"':''} aria-label="Moneda"><option value="ARS" ${a.cur==='ARS'?'selected':''}>ARS $</option><option value="USD" ${a.cur==='USD'?'selected':''}>USD US$</option></select><button class="ib del" data-a="delacc" data-id="${a.id}" aria-label="Borrar">✕</button></div>
@@ -2064,7 +2314,7 @@ function ajustes(){
 
 function render(){
   if((view==='gym'||view==='comida') && !unlocked(view)) view='home';
-  const f = {home,intenciones,habitos,tareas,plata,gym,comida,logros,oveja,ajustes,liga,tienda}[view] || home;
+  const f = {home,vida,intenciones,habitos,tareas,plata,gym,comida,logros,oveja,ajustes,liga,tienda}[view] || home;
   applyTheme();
   $('#hud').innerHTML = hud(); $('#nav').innerHTML = nav(); $('#app').innerHTML = f();
 }
@@ -2213,6 +2463,7 @@ document.addEventListener('input', e=>{
   if(el.id==='qd') qd = el.value; if(el.id==='hq-amt') hqA = el.value;
   if(el.id==='nf-q'){ nq = el.value; const r = $('#nf-res'); if(r) r.innerHTML = foodResults(); }
   if(el.id==='rx-q'){ rxq = el.value; const r = $('#rx-res'); if(r) r.innerHTML = rxResults(); }
+  if(el.id==='pv-refl'){ S.pv.refl[dkey()] = el.value; save(); }
   if(el.id==='g-nota' && S.gd){ S.gd.nota = el.value; save(); }
   if(el.dataset.gs && S.gd){ const [id,i,f] = el.dataset.gs.split('|'), s = S.gd.sets[id] && S.gd.sets[id][Number(i)]; if(s){ s[f] = el.value; save(); } }
 });
@@ -2223,10 +2474,11 @@ document.addEventListener('click', e=>{
   if(a==='go') return go(b.dataset.v);
   if(a==='closem') return nextModal();
   if(FIT[a]){ const r = FIT[a](b); if(r!==false) render(); if(b.dataset.focus){ const l = document.querySelector(b.dataset.focus); if(l) l.focus(); } return; }
-  if(a==='th'){
-    const dn = S.done[t] = S.done[t]||[];
-    if(dn.includes(id)){ S.done[t] = dn.filter(x=>x!==id); removeXP(XP.habit); }
-    else { S.skip[t] = (S.skip[t]||[]).filter(x=>x!==id); dn.push(id); addXP(XP.habit); }
+  if(a==='th' || a==='thm'){
+    const dn = S.done[t] = S.done[t]||[], mini = a==='thm';
+    if(dn.includes(id)){ const was = isMini(id); S.done[t] = dn.filter(x=>x!==id); S.mini[t] = (S.mini[t]||[]).filter(x=>x!==id); removeXP(habXP(was)); }
+    else { S.skip[t] = (S.skip[t]||[]).filter(x=>x!==id); dn.push(id); if(mini) S.mini[t] = (S.mini[t]||[]).concat(id);
+      addXP(habXP(mini), mini?'⚡ Versión mínima · +'+habXP(true)+' XP':undefined); nextInChain(id); }
   }
   else if(a==='addhab'){ S.habits.push(newHabit(uid(),'Nuevo hábito','✨')); save(); }
   else if(a==='delh'){ if(!confirm('¿Borrar este hábito? Tu historial se mantiene.')) return; S.habits=S.habits.filter(h=>h.id!==id); save(); }
@@ -2341,6 +2593,7 @@ document.addEventListener('click', e=>{
 });
 document.addEventListener('change', e=>{
   const el=e.target, f=el.dataset.f;
+  if(el.dataset.pvt){ S.pv.trig[el.dataset.pvt] = el.value.trim(); save(); toast('Guardado ✓'); return; }
   if(el.id==='nf-photo'){ const f = el.files && el.files[0]; if(f) analyzePhoto(f); return; }
   if(el.id==='hq-cat'){ hqCat = el.value; return; }
   if(el.id==='hq-acc'){ hqAcc = el.value; render(); return; }
@@ -2348,7 +2601,11 @@ document.addEventListener('change', e=>{
   const id=el.dataset.id, v=el.value.trim(), k=el.dataset.k;
   const H=S.habits.find(x=>x.id===id), A=S.accounts.find(x=>x.id===id), C=k&&S.cats[k]?S.cats[k].find(x=>x.id===id):null;
   const empty = old => { el.value=old; toast('No puede quedar vacío'); };
-  if(f==='hn'&&H){ if(!v) return empty(H.name); H.name=v; }
+  if(f==='cbiz'){ const c = S.cats.gas.find(x=>x.id===id); if(c){ S.catBiz = S.catBiz||{}; S.catBiz[c.name] = el.value; save(); toast('💼 Guardado'); } return; }
+  if(f==='haf'&&H){ H.after = el.value; if(H.after) H.trig = ''; save(); render(); toast('Guardado ✓'); return; }
+  if(f==='htr'&&H){ H.trig = v; }
+  else if(f==='hmi'&&H){ H.mini = v; }
+  else if(f==='hn'&&H){ if(!v) return empty(H.name); H.name=v; }
   else if(f==='he'&&H){ H.e=v||'✨'; el.value=H.e; }
   else if(f==='an'&&A){ if(!v) return empty(A.name); A.name=v; }
   else if(f==='ae'&&A){ A.e=v||'🏦'; el.value=A.e; }
@@ -2359,6 +2616,8 @@ document.addEventListener('change', e=>{
     if(!v) return empty(C.name);
     if(S.cats[k].some(x=>x!==C && x.name.toLowerCase()===v.toLowerCase())){ el.value=C.name; return toast('Ya existe esa categoría'); }
     S.money.forEach(m=>{ if(m.tipo===k && m.cat===C.name) m.cat=v; });
+    if(S.catType && S.catType[C.name]){ S.catType[v] = S.catType[C.name]; delete S.catType[C.name]; }
+    if(S.catBiz){ if(S.catBiz[C.name]!==undefined){ S.catBiz[v] = S.catBiz[C.name]; delete S.catBiz[C.name]; } if(k==='ing') Object.keys(S.catBiz).forEach(x=>{ if(S.catBiz[x]===C.name) S.catBiz[x] = v; }); }
     if(qt===k && qc===C.name) qc=v;
     C.name=v;
   } else return;
