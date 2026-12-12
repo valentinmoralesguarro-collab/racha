@@ -258,7 +258,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = '37', APP_BUILD = '2 dic 2026';   // subir junto con CACHE en sw.js · grande = 34, chica = 33.1, 33.2…
+const APP_VERSION = '38', APP_BUILD = '2 dic 2026';   // subir junto con CACHE en sw.js · grande = 34, chica = 33.1, 33.2…
 // Compara versiones parte por parte: '33.10' es más nueva que '33.9'
 const verCmp = (a,b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d = (x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 
@@ -759,7 +759,7 @@ function habitos(){
     <div><b>${pct}</b><span class="mut">cumplido (30 días)</span></div>
     <div><b>${total}</b><span class="mut">veces hecho</span></div></div>
     <p class="mut" style="margin:10px 0 0">La racha cuenta solo los días que te tocan. Los días de descanso y los salteados no la cortan.</p></div>
-  <h2>¿Qué días te toca?</h2><div class="card">${dayChips(h)}<p class="mut" style="margin:8px 0 0">Ej: gimnasio solo Lu, Mi y Vi. Los otros días no te lo pide ni cuenta como fallado. Los cambios valen desde hoy: tu historial no se toca.</p></div>
+  <button class="btn dim" data-a="goaj" data-s="habitos" style="margin-bottom:12px">⚙️ Días, "después de" y versión mínima en Ajustes</button>
   <h2>Calendario</h2><div class="card">
     <div class="calhead"><button class="ghost" data-a="hm" data-d="-1" ${canPrev?'':'disabled'} aria-label="Mes anterior">◀</button><b>${MESES[mo]} ${y}</b><button class="ghost" data-a="hm" data-d="1" ${canNext?'':'disabled'} aria-label="Mes siguiente">▶</button></div>
     <div class="cal">${['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map(l=>`<div class="hdr">${l}</div>`).join('')}${cells}</div>
@@ -1269,17 +1269,21 @@ function afterLog(firstMeal, label){
   if(xp) addXP(xp, (prot?'🥩 ¡Proteína del día cumplida!':'🍽️ '+label)+' · +'+xp+' XP');
   else { toast('Anotado ✓'); checkBadges(); save(); }
 }
-function nutObj(){
-  const P = S.nut.prof || {sexo:'m',edad:'',alt:'',peso:'',act:'lig',obj:'mant'}, T = nutTargets(), A = adaptiveTDEE();
-  const opt = (arr,cur) => arr.map(a=>`<option value="${a[0]}" ${a[0]===cur?'selected':''}>${a[1]}</option>`).join('');
-  const form = `<div class="card"><b>Tus datos</b><div class="stack">
+function profileForm(){
+  const P = S.nut.prof || {sexo:'m',edad:'',alt:'',peso:'',act:'lig',obj:'mant'}, opt = (arr,cur) => arr.map(a=>`<option value="${a[0]}" ${a[0]===cur?'selected':''}>${a[1]}</option>`).join('');
+  return `<div class="card"><b>Tus datos</b><div class="stack">
     <select id="np-sexo" aria-label="Sexo"><option value="m" ${P.sexo!=='f'?'selected':''}>Hombre</option><option value="f" ${P.sexo==='f'?'selected':''}>Mujer</option></select>
     <div class="two"><input id="np-edad" inputmode="numeric" placeholder="Edad" value="${P.edad}" aria-label="Edad"><input id="np-alt" inputmode="numeric" placeholder="Altura (cm)" value="${P.alt}" aria-label="Altura en cm"></div>
     <input id="np-peso" inputmode="decimal" placeholder="Peso (kg)" value="${P.peso?String(P.peso).replace('.',','):''}" aria-label="Peso en kg">
     <select id="np-act" aria-label="Actividad">${opt(ACT,P.act)}</select>
     <select id="np-obj" aria-label="Objetivo">${opt(OBJ,P.obj)}</select>
     <button class="btn blue" data-a="n_prof">Calcular mi plan</button></div></div>`;
-  if(!T) return tipBox(NUT_TIPS,'Contame de vos y te armo el plan, como hacen las apps que funcionan 🐑')+form;
+}
+function nutObj(){
+  const P = S.nut.prof || {sexo:'m',edad:'',alt:'',peso:'',act:'lig',obj:'mant'}, T = nutTargets(), A = adaptiveTDEE();
+  const opt = (arr,cur) => arr.map(a=>`<option value="${a[0]}" ${a[0]===cur?'selected':''}>${a[1]}</option>`).join('');
+
+  if(!T) return tipBox(NUT_TIPS,'Contame de vos y te armo el plan, como hacen las apps que funcionan 🐑')+'<button class="btn blue" data-a="goaj" data-s="comida">⚙️ Cargar mis datos en Ajustes</button>';
   const palms = Math.round(T.p/26), cups = Math.max(2,Math.round(T.c*0.75/25)), thumbs = Math.max(2,Math.round(T.f*0.7/10));
   const adapt = A ? `<div class="card"><b>📈 Tu gasto real</b><p class="mut" style="margin:6px 0">Con ${A.n} días anotados y tu tendencia de peso, tu cuerpo gasta cerca de <b style="color:var(--ink)">${fmt0(A.tdee)} kcal</b> por día (la fórmula decía ${fmt0(Math.round(T.bmr*(ACT.find(a=>a[0]===S.nut.prof.act)||ACT[1])[2]))}). Esto es lo que hace MacroFactor: aprende de vos.</p>
       ${S.nut.tdee===A.tdee?'<p class="pos" style="margin:0;font-size:13px">✅ Ya lo estás usando.</p>':`<button class="btn gold" data-a="n_tdee">Usar ${fmt0(A.tdee)} kcal</button>`}</div>`
@@ -1293,7 +1297,7 @@ function nutObj(){
     <p class="mut" style="margin:10px 0 0">Palma = proteína · puño = verduras · mano ahuecada = carbos · pulgar = grasas.</p></div>
   ${adapt}
   <div class="card"><b>🧬 Pensado para la longevidad</b><p class="mut" style="margin:6px 0 0">· Proteína alta (${fmt1(T.p/T.w)} g por kg): cuida el músculo, que es lo que más te protege al envejecer.<br>· Fibra ${T.fb} g y 30 plantas distintas por semana.<br>· Ritmo de cambio suave: sin dietas extremas.<br>· Si tenés alguna condición médica, chequealo con tu médico o nutricionista.</p></div>
-  <h2>Editar datos</h2>${form}`;
+  <button class="btn dim" data-a="goaj" data-s="comida">⚙️ Cambiar mis datos en Ajustes</button>`;
 }
 function weightChart(tr){
   const pts = tr.slice(-30); if(pts.length<2) return '';
@@ -1548,8 +1552,7 @@ function gymPlan(){
   let fi = 0; const R = rotation();
   const sched = order.map((d,i)=>{ const k = WEEKPLAN[D][d]; const dd = k==='F' ? DAYS[R[fi++%R.length]] : null, lab = dd ? `${KIND.F[0]} ${dd.n} · ${dd.t}${dd.cardio?(dd.cardio[0]==='int'?' + ⚡ 4×4':' + 🫀 '+dd.cardio[1]+' min'):''}` : KIND[k].join(' ');
     return `<div class="mv"><b style="width:30px">${L[i]}</b><div class="t"><div>${lab}</div></div></div>`; }).join('');
-  return `<div class="card"><b>¿Cuántos días de fuerza por semana?</b><div class="seg" style="margin:8px 0 0;grid-template-columns:repeat(4,1fr)">${[3,4,5,6].map(n=>`<button class="t ${D===n?'on':''}" data-a="g_dias" data-v="${n}">${n} días</button>`).join('')}</div>
-    <p class="mut" style="margin:8px 0 0"><b style="color:var(--ink)">Tu rutina:</b> Push / Pull / Piernas, sin mezclar grupos. ${D===6?'Con 6 días, cada músculo se entrena 2 veces por semana: lo mejor para ganar músculo.':'Con '+D+' días la rutina rota: cada vez que vas, sigue donde quedaste (Push A → Pull A → Piernas A → Push B → …).'} Cardio al final de los días de push y pull. Cuando empiecen las clases y tengas menos tiempo, bajá los días acá.</p></div>
+  return `<div class="card"><b>Tu rutina: ${D} días por semana · Push / Pull / Piernas</b><button class="btn dim" data-a="goaj" data-s="gym" style="margin-top:10px">⚙️ Cambiar días o variantes en Ajustes</button></div>
   <div class="card"><b>🧬 Los 4 pilares</b><p class="mut" style="margin:6px 0 0">
     <b style="color:var(--ink)">🏋️ Fuerza:</b> músculo y huesos fuertes son tu seguro para la vejez. Movimientos básicos: sentadilla, bisagra, empuje, tracción y cargar peso.<br>
     <b style="color:var(--ink)">🫀 Zona 2:</b> 150 min o más por semana de cardio suave. Base del corazón y del metabolismo.<br>
@@ -1558,7 +1561,7 @@ function gymPlan(){
   <h2>Tu semana</h2><div class="card">${sched}</div>
   ${Z?`<div class="card"><b>❤️ Tus pulsaciones</b><p class="mut" style="margin:6px 0 0">Máximo estimado: ${Z.mx} lpm<br>Zona 2: <b style="color:var(--ink)">${Z.z2[0]}–${Z.z2[1]} lpm</b> (podés hablar, no cantar)<br>4×4 fuerte: <b style="color:var(--ink)">${Z.hi[0]}–${Z.hi[1]} lpm</b> (te cuesta decir más de 2 palabras)</p></div>`:'<div class="card"><p class="mut" style="margin:0">Cargá tu edad en Comida → 🎯 Objetivo y te calculo tus pulsaciones de cada zona.</p></div>'}
   <h2>Entrada en calor (siempre)</h2><div class="card">${warmupHtml()}</div>
-  ${R.map(d=>`<h2>${DAYS[d].n} · ${DAYS[d].t}</h2><div class="card">${dayEx(d).map((id,i)=>{ const E = EX[id]; return `<div class="blk"><div class="mv" style="border:0;padding-bottom:0"><div style="font-size:22px">${E.e}</div><div class="t"><div style="white-space:normal">${E.n}</div><span class="mut" style="white-space:normal">${repTxt(E)} · ${E.cue}</span></div></div>${varChips(d,i)}</div>`; }).join('')}</div>`).join('')}
+  ${R.map(d=>`<h2>${DAYS[d].n} · ${DAYS[d].t}</h2><div class="card">${dayEx(d).map((id,i)=>{ const E = EX[id]; return `<div class="blk"><div class="mv" style="border:0;padding-bottom:0"><div style="font-size:22px">${E.e}</div><div class="t"><div style="white-space:normal">${E.n}</div><span class="mut" style="white-space:normal">${repTxt(E)} · ${E.cue}</span></div></div></div>`; }).join('')}</div>`).join('')}
   <div class="card"><b>📈 Cómo progresar</b><p class="mut" style="margin:6px 0 0">Doble progresión: elegí un peso con el que llegues al mínimo de reps dejando 2–3 en reserva. Cada vez sumá reps. Cuando hagas el máximo en todas las series, subí un poco el peso y volvé a empezar. Cada 6–8 semanas hacé una semana más liviana (mitad de series).</p></div>
   <div class="card"><b>⚠️ Antes de empezar</b><p class="mut" style="margin:6px 0 0">Si tenés alguna lesión, dolor, enfermedad o hace mucho que no entrenás, consultá a tu médico. Dolor punzante = pará y cambiá el ejercicio. Cansancio y ardor muscular = normal.</p></div>`;
 }
@@ -1869,10 +1872,7 @@ async function analyzePhoto(file){
   render(); const el = $('#ph-box'); if(el) el.scrollIntoView({block:'center',behavior:'smooth'});
 }
 function photoBox(){
-  if(!aiKey()) return `<details class="det" style="margin:0 0 10px"><summary>📷 Anotar con una foto (activar)</summary><p class="mut" style="margin:6px 0">Sacás una foto y la IA separa el plato y estima calorías y proteína. Necesita una clave que pegás una sola vez: queda guardada en tu cuenta y, con la sincronización activada, anda en todos tus dispositivos.<br>
-    🆓 <b style="color:var(--ink)">Gratis:</b> Google Gemini. Entrá a aistudio.google.com con tu cuenta de Google → "Get API key" → "Create API key". Tiene un límite diario y, en el plan gratis, Google puede usar las fotos para mejorar sus productos.<br>
-    💳 <b style="color:var(--ink)">De pago:</b> Claude (console.anthropic.com), unos centavos de dólar por foto.</p>
-    <div class="qfrow" style="margin:0"><input id="ai-key" type="password" placeholder="Pegá tu clave (AQ.…, AIza… o sk-ant-…)" autocomplete="off"><button class="btn dim" style="width:auto" data-a="n_aikey">Guardar</button></div></details>`;
+  if(!aiKey()) return '<button class="btn dim" data-a="goaj" data-s="comida" style="margin:0 0 10px">📷 Activar fotos con IA (en Ajustes)</button>';
   if(ph && ph.busy) return `<div class="card" id="ph-box" style="background:var(--bg2);text-align:center"><div style="font-size:36px" class="glow">📷</div><b>Mirando tu plato…</b><div class="mut">Tarda unos segundos</div></div>`;
   const pick = `<input id="nf-hint" placeholder="Aclaración opcional (ej: era media porción, frito)" maxlength="80" value="${esc((ph&&ph.hint)||'')}">
     <label class="btn blue" for="nf-photo" style="margin:8px 0 10px">📷 Sacar o elegir foto</label><input type="file" accept="image/*" id="nf-photo" hidden>`;
@@ -2043,7 +2043,7 @@ function vida(){
   const two = (k,full,mini) => `<div class="two" style="margin-top:10px"><button class="btn ${d[k]==='full'?'':'dim'}" data-a="pv_set" data-k="${k}" data-v="full">${d[k]==='full'?'✓ ':''}${full}</button><button class="btn ${d[k]==='mini'?'blue':'dim'}" data-a="pv_set" data-k="${k}" data-v="mini">${d[k]==='mini'?'✓ ':''}${mini}</button></div>`;
   const pct = B.tot ? Math.min(100, Math.round(B.pg/B.tot*100)) : 0, mk = mystOf(t), [mn,ml] = MYST[mk], ros = d.ros||0;
   const hsDone = hsThisWeek(), hsK = nextHS();
-  return back('🙏 Mi plan de vida')+`
+  return back('🙏 Mi plan de vida')+`<div style="text-align:right;margin:-6px 0 10px"><button class="mini" data-a="goaj" data-s="vida">⚙️ Configurar</button></div>
   <div class="card"><div class="stats"><div><b>🔥 ${st}</b><span class="mut">días seguidos</span></div><div><b>🏆 ${pvBest()}</b><span class="mut">mejor racha</span></div><div><b>✍️ ${nRefl}</b><span class="mut">reflexiones</span></div><div><b>📚 ${B.tot?pct+'%':(B.pg||0)+' pág.'}</b><span class="mut">del libro</span></div></div>
    <p class="mut" style="margin:10px 0 0">El día cuenta cuando hacés Lectio, lectura y rosario, aunque sea en su versión mínima. No suma XP ni compite en la liga: es tuyo y de Dios.</p></div>
   ${pvVolver()?'<div class="card dios"><b>🐑 Hoy es día de volver</b><div class="mut" style="margin-top:4px">Ayer no se pudo, y está bien. Lo importante es no faltar dos veces seguidas: hoy con la versión mínima alcanza.</div></div>':''}
@@ -2057,30 +2057,23 @@ function vida(){
     <b style="color:var(--ink)">4. Contemplar:</b> quedate en silencio con Él unos minutos.</p></details>
    <textarea id="pv-refl" rows="4" placeholder="Mi reflexión de hoy: la palabra o frase que me quedó, lo que Dios me dice…" style="margin-top:10px">${esc(S.pv.refl[t]||'')}</textarea>
    <div class="mut" style="font-size:12px;margin-top:4px">Tus reflexiones después te las recuerda la oveja 🐑</div>
-   ${two('lectio','Hice la Lectio','Solo leí el Evangelio')}
-   ${trigInput('lectio','ej: tomar el mate en mi altar')}</div>
+   ${two('lectio','Hice la Lectio','Solo leí el Evangelio')}</div>
 
   <h2>📚 Lectura espiritual</h2><div class="card">
    <div style="display:flex;gap:10px;align-items:center"><div style="font-size:30px">📕</div><div style="flex:1;min-width:0"><b>${esc(B.t)}</b><div class="mut">${esc(B.a)}${B.tot?` · página ${B.pg} de ${B.tot}`:B.pg?` · página ${B.pg}`:' · todavía sin empezar'}</div></div></div>
    ${B.tot?`<div class="bar g" style="margin:10px 0 0"><i style="width:${pct}%"></i></div>`:''}
    <div class="qfrow" style="margin:10px 0 0"><input id="pv-pg" inputmode="numeric" placeholder="¿Hasta qué página llegaste hoy?" autocomplete="off"><button class="btn" style="width:auto" data-a="pv_pg">Guardar</button></div>
-   ${two('lect','Leí hoy','Leí 1 página')}
-   <details class="det"><summary>Cambiar libro o total de páginas</summary><div class="stack">
-    <input id="pv-bt" value="${esc(B.t)}" placeholder="Título" maxlength="60"><input id="pv-ba" value="${esc(B.a)}" placeholder="Autor" maxlength="40">
-    <input id="pv-btot" inputmode="numeric" value="${B.tot||''}" placeholder="Total de páginas (opcional)"><button class="btn dim" data-a="pv_book">Guardar libro</button></div></details>
-   ${trigInput('lect','ej: acostarme')}</div>
+   ${two('lect','Leí hoy','Leí 1 página')}</div>
 
   <h2>📿 Rosario meditado</h2><div class="card">
    <div class="mut">Hoy, ${DOWN[wd(t)]}, tocan los</div><b style="font-size:18px">${mn}</b>
    <div style="margin-top:8px">${ml.map((m,i)=>`<button class="q ${ros>i?'done':''}" data-a="pv_ros" data-v="${i+1}"><div class="ck">${i+1}</div><div class="t">${m}</div></button>`).join('')}</div>
-   <div class="mut" style="font-size:12px">Tocá cada misterio al rezar su decena. Con una decena ya cuenta como versión mínima.</div>
-   ${trigInput('ros','ej: volver del gym')}</div>
+   <div class="mut" style="font-size:12px">Tocá cada misterio al rezar su decena. Con una decena ya cuenta como versión mínima.</div></div>
 
   <h2>⛪ Hora Santa</h2><div class="card">
    <b>Los ${DOWN[S.pv.hs.d]} a las ${S.pv.hs.h}</b>
    <div class="mut" style="margin-top:2px">${hsDone?'✅ Ya fuiste esta semana. ¡Qué bueno!':hsK===t?'Es hoy 🙏':'Próxima: '+fmtDay(hsK)}</div>
-   <button class="btn ${S.pv.hsLog[t]?'':'dim'}" data-a="pv_hs" style="margin-top:10px">${S.pv.hsLog[t]?'✓ Fui hoy a la Hora Santa':'Fui a la Hora Santa'}</button>
-   <details class="det"><summary>Cambiar día u hora</summary><div class="qfrow" style="margin:8px 0 0"><select id="pv-hsd">${[1,2,3,4,5,6,0].map(n=>`<option value="${n}" ${n===S.pv.hs.d?'selected':''}>${DOWN[n]}</option>`).join('')}</select><input id="pv-hst" type="time" value="${S.pv.hs.h}"></div><button class="btn dim" data-a="pv_hscfg">Guardar</button></details></div>`;
+   <button class="btn ${S.pv.hsLog[t]?'':'dim'}" data-a="pv_hs" style="margin-top:10px">${S.pv.hsLog[t]?'✓ Fui hoy a la Hora Santa':'Fui a la Hora Santa'}</button></div>`;
 }
 Object.assign(FIT, {
   pv_set: b => { const k = b.dataset.k, v = b.dataset.v; pvSet(k, pvDay(dkey())[k]===v ? '' : v); save(); if(pvDay(dkey())[k]) toast(v==='mini'?'✓ Versión mínima: cuenta igual':'✓ Anotado'); pvCelebrate(); },
@@ -2272,11 +2265,10 @@ function dejar(){
         <div class="two"><button class="btn gold" data-a="q_fall" data-id="${q.id}">Arranco de nuevo</button><button class="btn dim" data-a="q_cancel">Cancelar</button></div></div></div>`:''}
      ${q.plan && !sos?`<div class="mut" style="margin-top:10px">🛟 <b style="color:var(--ink)">Plan de escape:</b> cuando tenga ganas, voy a ${esc(q.plan)}</div>`:''}
      ${q.fric?`<div class="mut" style="margin-top:6px">🧱 <b style="color:var(--ink)">Me lo hago difícil:</b> ${esc(q.fric)}</div>`:''}
-     ${qTriggers(q)}
-     <details class="det"><summary>Editar</summary><div class="stack">${qForm(q)}<div class="two"><button class="btn dim" data-a="q_save" data-id="${q.id}">Guardar</button><button class="btn red" data-a="q_del" data-id="${q.id}">Borrar</button></div></div></details></div>`; };
+     ${qTriggers(q)}</div>`; };
   return back('🚫 Lo que estoy dejando')+`<p class="mut" style="margin-top:0">Hábitos atómicos al revés: hacelo invisible, poco atractivo, difícil y poco satisfactorio. Caer no te saca XP: lo que ganaste es tuyo.</p>
-   ${S.quit.map(card).join('')}
-   <details class="det" style="background:var(--card);margin-bottom:12px" ${S.quit.length?'':'open'}><summary>+ Agregar algo que quiero dejar</summary><div class="stack">${qForm(null)}<button class="btn" data-a="q_add">Empezar a contar</button></div></details>`;
+   ${S.quit.map(card).join('') || '<div class="card" style="text-align:center"><div style="font-size:40px">🚫</div><p class="mut">Todavía no cargaste nada para dejar.</p></div>'}
+   <button class="btn dim" data-a="goaj" data-s="habitos">⚙️ Agregar o editar en Ajustes</button>`;
 }
 function qForm(q){ const p = q ? q.id : 'new', v = k => q ? esc(q[k]||'') : '';
   return `<div class="er" style="margin:0"><input class="e" id="dq-e-${p}" value="${q?esc(q.e):'🚫'}" maxlength="4" aria-label="Emoji"><input class="n" id="dq-n-${p}" value="${v('name')}" placeholder="Qué quiero dejar (ej: gaseosa)" maxlength="30"></div>
@@ -2362,9 +2354,12 @@ function versionCard(){
 function ajustes(){
   const n = S.habits.length, used = id => S.money.some(m=>m.acc===id||m.to===id), pl = (k,w) => k+' '+w+(k===1?'':'s');
   const SECS = {
-    transf:['💰','Transferencias', pl(S.accounts.length,'cuenta')+' · '+pl(S.cats.gas.length+S.cats.ing.length,'categoría')],
-    habitos:['🌱','Hábitos', pl(n,'hábito')+' · días y orden'],
-    general:['🛠️','General','Sincronización · instalar · copia de seguridad']
+    habitos:['🌱','Hábitos', pl(n,'hábito')+(S.quit.length?' · '+S.quit.length+' a dejar':'')+' · días, "después de", versión mínima'],
+    vida:['✝️','Plan de vida','Libro · Hora Santa · "después de"'],
+    gym:['🏋️','Gym', gymMeta()+' días por semana · variantes de ejercicios'],
+    comida:['🥗','Comida','Tus datos y objetivo · fotos con IA'],
+    transf:['💰','Finanzas', pl(S.accounts.length,'cuenta')+' · '+pl(S.cats.gas.length+S.cats.ing.length,'categoría')],
+    general:['🛠️','General','Sincronización · accesos de un toque · copia de seguridad']
   };
   if(!SECS[ajs]) return `<h1>⚙️ Ajustes</h1>`+Object.entries(SECS).map(([k,[ic,t,sub]])=>
     `<button class="srow" data-a="ajs" data-v="${k}"><span class="ic">${ic}</span><span class="tx"><b>${t}</b><small>${sub}</small></span><span class="ch">›</span></button>`).join('')+versionCard();
@@ -2378,12 +2373,37 @@ function ajustes(){
      <p class="mut" style="margin:10px 0 0">Elegí qué días te toca cada uno. Si borrás un hábito, deja de aparecer en tus misiones, pero lo que ya hiciste cuenta igual.<br>
      🔗 <b style="color:var(--ink)">Después de:</b> pegá cada hábito a otro hábito o a algo que ya hacés. Al marcar uno, te avisa cuál sigue.<br>
      ⚡ <b style="color:var(--ink)">Versión mínima:</b> para los días difíciles. Cuenta para la racha y da la mitad de XP.<br>
-     🔥 <b style="color:var(--ink)">Día de volver:</b> si ayer no hiciste nada, hoy tus hábitos dan XP doble.</p></div>`;
+     🔥 <b style="color:var(--ink)">Día de volver:</b> si ayer no hiciste nada, hoy tus hábitos dan XP doble.</p></div>
+    <h2>🚫 Hábitos a dejar</h2>${S.quit.map(q=>`<div class="card"><details class="det" style="margin:0;background:none;padding:0"><summary><b>${esc(q.e)} ${esc(q.name)}</b>${q.priv?' 🔒':''} <span class="mut">· 🔥 ${qDays(q)} días</span></summary><div class="stack">${qForm(q)}<div class="two"><button class="btn dim" data-a="q_save" data-id="${q.id}">Guardar</button><button class="btn red" data-a="q_del" data-id="${q.id}">Borrar</button></div></div></details></div>`).join('')}
+    <div class="card"><details class="det" style="margin:0;background:none;padding:0" ${S.quit.length?'':'open'}><summary><b>+ Agregar algo que quiero dejar</b></summary><div class="stack">${qForm(null)}<button class="btn" data-a="q_add">Empezar a contar</button></div></details></div>`;
+  }
+  if(ajs==='vida'){
+    const B = S.pv.book, lab = t => `<div class="mut" style="margin-top:10px;font-weight:800">${t}</div>`;
+    return sub+`<h1>✝️ Plan de vida</h1>
+    <h2>🔗 Después de</h2><div class="card"><p class="mut" style="margin:0">Pegá cada práctica a algo que ya hacés. Se ve en Inicio.</p>${lab('📖 Lectio')}${trigInput('lectio','ej: tomar el mate en mi altar')}${lab('📚 Lectura espiritual')}${trigInput('lect','ej: acostarme')}${lab('📿 Rosario')}${trigInput('ros','ej: volver del gym')}</div>
+    <h2>📚 Libro de lectura espiritual</h2><div class="card"><div class="stack">
+     <input id="pv-bt" value="${esc(B.t)}" placeholder="Título" maxlength="60"><input id="pv-ba" value="${esc(B.a)}" placeholder="Autor" maxlength="40">
+     <input id="pv-btot" inputmode="numeric" value="${B.tot||''}" placeholder="Total de páginas (para ver el %)"><button class="btn dim" data-a="pv_book">Guardar libro</button></div></div>
+    <h2>⛪ Hora Santa</h2><div class="card"><div class="qfrow" style="margin:0"><select id="pv-hsd">${[1,2,3,4,5,6,0].map(n=>`<option value="${n}" ${n===S.pv.hs.d?'selected':''}>${DOWN[n]}</option>`).join('')}</select><input id="pv-hst" type="time" value="${S.pv.hs.h}"></div><button class="btn dim" data-a="pv_hscfg" style="margin-top:8px">Guardar</button></div>`;
+  }
+  if(ajs==='gym'){ const D = gymMeta();
+    return sub+`<h1>🏋️ Gym</h1>
+    <h2>Días por semana</h2><div class="card"><b>¿Cuántos días de fuerza por semana?</b><div class="seg" style="margin:8px 0 0;grid-template-columns:repeat(4,1fr)">${[3,4,5,6].map(n=>`<button class="t ${D===n?'on':''}" data-a="g_dias" data-v="${n}">${n} días</button>`).join('')}</div>
+    <p class="mut" style="margin:8px 0 0"><b style="color:var(--ink)">Tu rutina:</b> Push / Pull / Piernas, sin mezclar grupos. ${D===6?'Con 6 días, cada músculo se entrena 2 veces por semana: lo mejor para ganar músculo.':'Con '+D+' días la rutina rota: cada vez que vas, sigue donde quedaste (Push A → Pull A → Piernas A → Push B → …).'} Cardio al final de los días de push y pull. Cuando empiecen las clases y tengas menos tiempo, bajá los días acá.</p></div>
+    <h2>Variantes de cada ejercicio</h2><p class="mut" style="margin-top:0">Elegí cómo hacés cada ejercicio. En el entreno también podés cambiarla sobre la marcha si la máquina está ocupada.</p>
+    ${rotation().map(d=>`<div class="card"><b>${DAYS[d].n} · ${DAYS[d].t}</b>${dayEx(d).map((id,i)=>`<div class="blk" style="margin-top:8px"><div>${EX[id].e} <b>${EX[id].n}</b></div>${varChips(d,i)||'<div class="mut" style="font-size:12px">Sin variantes</div>'}</div>`).join('')}</div>`).join('')}`;
+  }
+  if(ajs==='comida'){
+    return sub+`<h1>🥗 Comida</h1>${profileForm()}
+    <h2>📷 Fotos de comida con IA</h2><div class="card">${aiKey()?`<p class="mut" style="margin-top:0">${aiProvider()==='gemini'?'✅ Activadas con Google Gemini (gratis, con límite diario). Cada foto se manda a Google para analizarla; en el plan gratis la pueden usar para mejorar sus productos.':'✅ Activadas con Claude (Anthropic). Cada foto se manda a Anthropic y cuesta unos centavos de dólar en tu cuenta.'}</p><button class="btn dim" data-a="n_airm">Quitar clave</button>`:`<p class="mut" style="margin:6px 0">Sacás una foto y la IA separa el plato y estima calorías y proteína. Necesita una clave que pegás una sola vez: queda guardada en tu cuenta y, con la sincronización activada, anda en todos tus dispositivos.<br>
+    🆓 <b style="color:var(--ink)">Gratis:</b> Google Gemini. Entrá a aistudio.google.com con tu cuenta de Google → "Get API key" → "Create API key". Tiene un límite diario y, en el plan gratis, Google puede usar las fotos para mejorar sus productos.<br>
+    💳 <b style="color:var(--ink)">De pago:</b> Claude (console.anthropic.com), unos centavos de dólar por foto.</p>
+    <div class="qfrow" style="margin:0"><input id="ai-key" type="password" placeholder="Pegá tu clave (AQ.…, AIza… o sk-ant-…)" autocomplete="off"><button class="btn dim" style="width:auto" data-a="n_aikey">Guardar</button></div>`}</div>`;
   }
   if(ajs==='transf'){
     const accs = S.accounts.map(a=>`<div class="blk"><div class="er"><input class="e" data-f="ae" data-id="${a.id}" value="${esc(a.e)}" maxlength="4" aria-label="Emoji"><input class="n" data-f="an" data-id="${a.id}" value="${esc(a.name)}" maxlength="24" aria-label="Nombre"><select data-f="ac" data-id="${a.id}" ${used(a.id)?'disabled title="Tiene movimientos"':''} aria-label="Moneda"><option value="ARS" ${a.cur==='ARS'?'selected':''}>ARS $</option><option value="USD" ${a.cur==='USD'?'selected':''}>USD US$</option></select><button class="ib del" data-a="delacc" data-id="${a.id}" aria-label="Borrar">✕</button></div>
      <div class="er"><span class="mut" style="flex:none">Saldo inicial</span><input class="n" type="text" inputmode="decimal" data-f="ab" data-id="${a.id}" value="${a.init||0}"></div></div>`).join('');
-    return sub+`<h1>💰 Transferencias</h1>
+    return sub+`<h1>💰 Finanzas</h1>
     <h2>Cuentas</h2><div class="card">${accs}<button class="btn blue" data-a="addacc" data-focus='[data-f="an"]'>+ Nueva cuenta</button>
      <p class="mut" style="margin:10px 0 0">La moneda se puede cambiar solo si la cuenta no tiene movimientos.</p></div>
     <h2>Categorías de gastos</h2><div class="card">${catRows('gas')}</div>
@@ -2398,7 +2418,7 @@ function ajustes(){
    <p class="mut" style="margin:8px 0 0">Tocalos acá para probar qué hace cada uno. Si no te aparecen al mantener apretado, esperá un día (Chrome actualiza la app sola) o desinstalala y volvé a instalarla.</p></div>
   <h2>Instalar en el celu</h2><div class="card"><p class="mut" style="margin-top:0">Abrila desde la dirección web donde esté publicada y agregala a tu pantalla de inicio:<br>🍎 <b>iPhone:</b> Safari → Compartir → "Agregar a inicio".<br>🤖 <b>Android:</b> Chrome → menú ⋮ → "Instalar app".</p>
    ${deferredPrompt?'<button class="btn blue" data-a="install">Instalar ahora</button>':''}</div>
-  <h2>Fotos de comida con IA</h2><div class="card"><p class="mut" style="margin-top:0">${aiKey()?(aiProvider()==='gemini'?'✅ Activadas con Google Gemini (gratis, con límite diario). Cada foto se manda a Google para analizarla; en el plan gratis la pueden usar para mejorar sus productos.':'✅ Activadas con Claude (Anthropic). Cada foto se manda a Anthropic para analizarla y cuesta unos centavos de dólar en tu cuenta.'):'Se activan desde Comida → Agregar → "Anotar con una foto".'}</p>${aiKey()?'<button class="btn dim" data-a="n_airm">Quitar clave</button>':''}</div>
+
   <h2>Tus datos</h2><div class="card"><p class="mut" style="margin-top:0">Se guardan en este dispositivo (y en tu nube si activás la sincronización). Igual conviene hacer una copia de seguridad de vez en cuando.</p>
    <div class="two"><button class="btn dim" data-a="export">Copiar copia</button><button class="btn dim" data-a="import">Restaurar</button></div></div>
   <p style="text-align:center"><button class="ghost" data-a="reset">Borrar todo y empezar de cero</button></p>`;
