@@ -255,7 +255,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = '35', APP_BUILD = '2 dic 2026';   // subir junto con CACHE en sw.js · grande = 34, chica = 33.1, 33.2…
+const APP_VERSION = '35.1', APP_BUILD = '2 dic 2026';   // subir junto con CACHE en sw.js · grande = 34, chica = 33.1, 33.2…
 // Compara versiones parte por parte: '33.10' es más nueva que '33.9'
 const verCmp = (a,b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d = (x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 
@@ -2050,7 +2050,8 @@ function ajustes(){
   return sub+`<h1>🛠️ General</h1>
   ${syncCard()}
   <h2>⚡ Accesos de un toque</h2><div class="card"><p class="mut" style="margin-top:0">Para tener cada acción como un ícono en tu pantalla de inicio (Android):<br>
-   1. Instalá Racha desde Chrome (menú ⋮ → "Instalar app").<br>2. <b style="color:var(--ink)">Mantené apretado el ícono de Racha</b>: aparecen estos accesos.<br>3. Arrastrá cada uno a la pantalla de inicio. ¡Listo, un toque!</p>
+   1. Instalá Racha desde Chrome (menú ⋮ → "Instalar app").<br>2. <b style="color:var(--ink)">Mantené apretado el ícono de Racha</b>: aparecen Entrenar, Comida y Plata.<br>3. Mantené apretado cada uno y arrastralo a la pantalla de inicio. ¡Listo, un toque!<br>
+   📖 <b style="color:var(--ink)">Evangelio:</b> Android deja solo 3 accesos en ese menú, así que este va aparte: abrí <b style="color:var(--ink)">sercreyente.com</b> en Chrome → menú ⋮ → "Agregar a pantalla de inicio".</p>
    <div class="acc">${ATAJOS.map(([k,e,l])=>`<button data-a="atajo" data-v="${k}">${e}<small>${l}</small></button>`).join('')}</div>
    <p class="mut" style="margin:8px 0 0">Tocalos acá para probar qué hace cada uno. Si no te aparecen al mantener apretado, esperá un día (Chrome actualiza la app sola) o desinstalala y volvé a instalarla.</p></div>
   <h2>Instalar en el celu</h2><div class="card"><p class="mut" style="margin-top:0">Abrila desde la dirección web donde esté publicada y agregala a tu pantalla de inicio:<br>🍎 <b>iPhone:</b> Safari → Compartir → "Agregar a inicio".<br>🤖 <b>Android:</b> Chrome → menú ⋮ → "Instalar app".</p>

@@ -31,18 +31,6 @@
   ],
   "shortcuts": [
     {
-      "name": "Evangelio del día",
-      "short_name": "Evangelio",
-      "url": "./index.html?a=evangelio",
-      "icons": [
-        {
-          "src": "atajo-evangelio.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
       "name": "Entrenar",
       "short_name": "Entrenar",
       "url": "./index.html?a=entreno",
@@ -73,6 +61,18 @@
       "icons": [
         {
           "src": "atajo-plata.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Evangelio del día",
+      "short_name": "Evangelio",
+      "url": "./index.html?a=evangelio",
+      "icons": [
+        {
+          "src": "atajo-evangelio.png",
           "sizes": "192x192",
           "type": "image/png"
         }
