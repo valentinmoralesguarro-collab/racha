@@ -258,7 +258,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = '36', APP_BUILD = '2 dic 2026';   // subir junto con CACHE en sw.js · grande = 34, chica = 33.1, 33.2…
+const APP_VERSION = '37', APP_BUILD = '2 dic 2026';   // subir junto con CACHE en sw.js · grande = 34, chica = 33.1, 33.2…
 // Compara versiones parte por parte: '33.10' es más nueva que '33.9'
 const verCmp = (a,b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d = (x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 
@@ -299,6 +299,7 @@ function migrate(){
   if(!S.mini) S.mini = {};
   if(!S.tasks) S.tasks = [];
   if(!S.pv) S.pv = {}; S.pv = Object.assign({log:{}, refl:{}, trig:{}, hsLog:{}, hs:{d:4, h:'12:00'}, book:{t:'El regreso del hijo pródigo', a:'Henri Nouwen', pg:0, tot:0}, start:dkey()}, S.pv);
+  if(!S.quit) S.quit = [];
   if(!S.xpLog) S.xpLog = {}; if(S.coins===undefined) S.coins = Math.floor((S.xp||0)/2);
   if(!S.league) S.league = {lv:0, week:'', hist:[]}; if(!S.league.joined) S.league.joined = dkey(); if(!S.owned) S.owned = []; if(!S.theme) S.theme = 'noche'; if(!S.rewards) S.rewards = []; if(!S.redeemed) S.redeemed = [];
   if(!S.nut) S.nut = freshNut(); else S.nut = Object.assign(freshNut(), S.nut);
@@ -580,7 +581,7 @@ function fixQ(){
   }
   const l = S.cats[qt]; if(!l.some(c=>c.name===qc)) qc = l.length ? l[0].name : '';
 }
-const TABOF = {home:'home',vida:'home',gym:'home',comida:'home',intenciones:'home',habitos:'home',tareas:'home',plata:'home',oveja:'oveja',logros:'oveja',tienda:'oveja',liga:'liga',ajustes:'ajustes'};
+const TABOF = {home:'home',vida:'home',dejar:'home',gym:'home',comida:'home',intenciones:'home',habitos:'home',tareas:'home',plata:'home',oveja:'oveja',logros:'oveja',tienda:'oveja',liga:'liga',ajustes:'ajustes'};
 function go(v){ view=v; petMsg=null; editT=''; if(v==='ajustes'){ ajs=''; upd=''; } if(v==='plata') fixQ(); render(); window.scrollTo(0,0); }
 
 /* ===== Vistas ===== */
@@ -713,8 +714,10 @@ function home(){
   <h2>Misiones de hoy · ${nDone}/${total}</h2>
   <div class="card">${volverHab() && total?'<div class="mut" style="margin:0 2px 10px;color:var(--orange);font-weight:800">🔥 Día de volver: hoy tus hábitos dan XP doble</div>':''}${quests || (S.habits.length ? '<p class="mut">Hoy no te toca ningún hábito 😴</p>' : '<p class="mut">Todavía no tenés hábitos.</p><button class="btn blue" data-a="goaj" data-s="habitos" style="margin-bottom:10px">Crear hábitos en Ajustes</button>')}${offLine}
    ${S.habits.length?'<button class="btn dim" data-a="go" data-v="habitos" style="margin-top:6px">📅 Mis hábitos: rachas y calendario</button>':''}
+   <button class="btn dim" data-a="go" data-v="dejar" style="margin-top:8px">🚫 Lo que estoy dejando${S.quit.length?' ('+S.quit.length+')':''}</button>
    </div>
   <div class="card">${chest}</div>
+  ${dejarHome()}
   ${tasksHome()}
   ${comidaHome()}
   ${gymHome()}
@@ -2215,6 +2218,95 @@ Object.assign(FIT, {
   ctype2: b => { const n = b.dataset.v, nx = {n:'g', g:'b', b:'x', x:'n'}[catType(n)]; S.catType = S.catType||{}; S.catType[n] = nx; save(); toast(n+': '+CT_LBL[nx]); }
 });
 
+/* =====================================================================
+   LO QUE ESTOY DEJANDO (hábitos a evitar)
+   Hábitos atómicos al revés: hacerlo invisible, poco atractivo, difícil y poco satisfactorio.
+   · Contador de días con medallas · Botón 🆘 con timer de 10 min, tus razones y tu plan de escape
+   · "Caí" sin culpa y con disparadores · Plata ahorrada · Fricción · Modo privado
+   ===================================================================== */
+const QMEDALS = [[1,'🌱'],[3,'🌿'],[7,'⭐'],[14,'🔥'],[30,'🏅'],[60,'🥈'],[90,'🥇'],[180,'💎'],[365,'👑']];
+const QFEEL = ['😐 Aburrido','😴 Cansado','😣 Estresado','😔 Triste','🫥 Solo','😟 Ansioso','👥 Con amigos','📱 Con el celu'];
+const QVERSES = ['Dios es fiel y no permitirá que sean tentados más allá de sus fuerzas. (1 Corintios 10,13)','Todo lo puedo en Cristo que me fortalece. (Filipenses 4,13)','Estén atentos y oren para no caer en la tentación. (Mateo 26,41)','Te basta mi gracia: mi poder se manifiesta en la debilidad. (2 Corintios 12,9)','No temas, que yo estoy contigo. (Isaías 41,10)'];
+let sosT = {id:'', end:0, iv:0}, qfall = '', qfeel = [];
+const qDays = q => Math.max(0, dayNum(dkey())-dayNum(q.since));
+const qBest = q => Math.max(q.best||0, qDays(q));
+const qTotal = q => (q.prevTotal||0) + qDays(q);
+const qName = (q,home) => q.priv && home ? '🔒 Privado' : esc(q.e)+' '+esc(q.name);
+function qMedalCheck(){
+  S.quit.forEach(q=>{ const d = qDays(q), m = QMEDALS.filter(([n])=>d>=n).pop();
+    if(m && m[0]>(q.lastMedal||0)){ q.lastMedal = m[0]; popup({e:m[1], t:'¡'+m[0]+' día'+(m[0]>1?'s':'')+' sin '+(q.priv?'tu hábito privado':q.name)+'!', d:'Medalla ganada · +25 XP'}); addXP(25,m[1]+' Medalla · +25 XP'); } });
+}
+function sosTick(){ const el = $('#sos-t'); const left = Math.ceil((sosT.end-Date.now())/1000);
+  if(left<=0){ clearInterval(sosT.iv); if(el) el.textContent = '¡Pasaron los 10 minutos! 💪'; toast('⏱ ¡Pasaron 10 minutos! ¿Cómo estás?'); try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){} return; }
+  if(el) el.textContent = Math.floor(left/60)+':'+String(left%60).padStart(2,'0'); }
+function dejarHome(){
+  if(!S.quit.length) return '';
+  return `<h2>🚫 Lo que estoy dejando</h2><div class="card">${S.quit.map(q=>`<div class="mv"><div class="t"><div><b>${qName(q,true)}</b></div><span class="mut">mejor racha ${qBest(q)} días</span></div><b style="color:var(--orange);flex:none">🔥 ${qDays(q)} día${qDays(q)===1?'':'s'}</b><button class="mini" data-a="q_sos" data-id="${q.id}" style="background:var(--red);color:#3a0909">🆘</button></div>`).join('')}
+   <button class="btn dim" data-a="go" data-v="dejar" style="margin-top:8px">Ver todo →</button></div>`;
+}
+function qTriggers(q){
+  const F = q.falls||[]; if(F.length<3) return '';
+  const top = arr => { const c = {}; arr.filter(Boolean).forEach(x=>{ c[x] = (c[x]||0)+1; }); const e = Object.entries(c).sort((a,b)=>b[1]-a[1])[0]; return e ? e[0] : ''; };
+  const part = h => h<6 ? 'de madrugada' : h<12 ? 'a la mañana' : h<19 ? 'a la tarde' : 'a la noche';
+  const feel = top(F.flatMap(f=>f.feel||[])), when = top(F.map(f=>part(Number((f.time||'12').slice(0,2))))), day = top(F.map(f=>WDN[wd(f.date)])), where = top(F.map(f=>(f.where||'').trim().toLowerCase().replace(/^en\s+/,'')));
+  return `<div class="det" style="background:var(--card)"><b style="font-size:14px">📊 Tus disparadores (${F.length} caídas)</b><p class="mut" style="margin:6px 0 0">Casi siempre caés <b style="color:var(--ink)">${when}</b>${day?`, sobre todo los <b style="color:var(--ink)">${day}</b>`:''}${where?`, en <b style="color:var(--ink)">${esc(where)}</b>`:''}${feel?`, cuando estás <b style="color:var(--ink)">${esc(feel.replace(/^\S+\s/,'').toLowerCase())}</b>`:''}. Ese es el momento para tener tu plan de escape a mano.</p></div>`;
+}
+function dejar(){
+  const card = q => { const d = qDays(q), next = QMEDALS.find(([n])=>n>d), saved = q.cost ? q.cost*d : 0, savedT = q.cost ? q.cost*qTotal(q) : 0;
+    const sos = sosT.id===q.id, falling = qfall===q.id;
+    return `<div class="card" id="q-${q.id}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">${esc(q.e)} ${esc(q.name)}${q.priv?' <span class="mut">🔒</span>':''}</b></div>
+     <div class="kc" style="margin-top:8px"><b>🔥 ${d}</b><span class="mut">día${d===1?'':'s'} sin ${esc(q.name.toLowerCase())}${next?` · próxima medalla a los ${next[0]} ${next[1]}`:' · ¡todas las medallas!'}</span></div>
+     <div class="chips" style="justify-content:center;margin:8px 0 0">${QMEDALS.map(([n,e])=>`<span title="${n} días" style="font-size:20px;${qBest(q)>=n?'':'opacity:.25;filter:grayscale(1)'}">${e}</span>`).join('')}</div>
+     <div class="stats" style="margin-top:8px"><div><b>🏆 ${qBest(q)}</b><span class="mut">mejor racha</span></div><div><b>💪 ${q.wins||0}</b><span class="mut">ganas vencidas</span></div><div><b>📅 ${qTotal(q)}</b><span class="mut">días limpio en total</span></div><div><b>${q.cost?'💰 '+money(saved,'ARS'):'↩ '+(q.falls||[]).length}</b><span class="mut">${q.cost?'ahorrado en esta racha':'caídas'}</span></div></div>
+     ${q.cost && savedT>saved?`<div class="mut" style="text-align:center;margin-top:6px">Desde que empezaste ya ahorraste <b style="color:var(--green)">${money(savedT,'ARS')}</b></div>`:''}
+     ${sos?`<div class="card dios" style="margin:12px 0 0"><div style="text-align:center"><div class="mut">Respirá. Las ganas bajan solas en unos minutos.</div><div id="sos-t" style="font-size:44px;font-weight:900;margin:4px 0">10:00</div></div>
+        ${q.why?`<div style="margin-top:6px"><b>❤️ Por qué lo dejo</b><div class="mut" style="color:var(--ink)">${esc(q.why)}</div></div>`:''}
+        ${q.plan?`<div style="margin-top:8px"><b>🛟 Mi plan de escape</b><div class="mut" style="color:var(--ink)">Cuando tenga ganas, voy a ${esc(q.plan)}</div></div>`:''}
+        <div style="margin-top:8px;color:#ffe9a8;font-weight:700">✝️ ${QVERSES[hashStr(dkey()+q.id)%QVERSES.length]}</div>
+        <div class="two" style="margin-top:12px"><button class="btn" data-a="q_win" data-id="${q.id}">💪 Aguanté</button><button class="btn dim" data-a="q_fallopen" data-id="${q.id}">Caí</button></div></div>`
+      : falling ? '' : `<div class="two" style="margin-top:12px"><button class="btn red" data-a="q_sos" data-id="${q.id}">🆘 Tengo ganas</button><button class="btn dim" data-a="q_fallopen" data-id="${q.id}">Caí</button></div>`}
+     ${falling?`<div class="card" style="background:var(--bg2);margin:12px 0 0"><b>No pasa nada 🤍</b><div class="mut">Lo importante es levantarse. Contame un poco para conocer tus disparadores (es opcional):</div>
+        <div class="stack"><input id="qf-where" placeholder="¿Dónde estabas? (ej: en mi cuarto)" maxlength="40">
+        <div class="chips" style="flex-wrap:wrap">${QFEEL.map(f=>`<button class="chip ${qfeel.includes(f)?'on':''}" data-a="q_feel" data-v="${f}">${f}</button>`).join('')}</div>
+        <input id="qf-note" placeholder="Algo más (opcional)" maxlength="80">
+        <div class="two"><button class="btn gold" data-a="q_fall" data-id="${q.id}">Arranco de nuevo</button><button class="btn dim" data-a="q_cancel">Cancelar</button></div></div></div>`:''}
+     ${q.plan && !sos?`<div class="mut" style="margin-top:10px">🛟 <b style="color:var(--ink)">Plan de escape:</b> cuando tenga ganas, voy a ${esc(q.plan)}</div>`:''}
+     ${q.fric?`<div class="mut" style="margin-top:6px">🧱 <b style="color:var(--ink)">Me lo hago difícil:</b> ${esc(q.fric)}</div>`:''}
+     ${qTriggers(q)}
+     <details class="det"><summary>Editar</summary><div class="stack">${qForm(q)}<div class="two"><button class="btn dim" data-a="q_save" data-id="${q.id}">Guardar</button><button class="btn red" data-a="q_del" data-id="${q.id}">Borrar</button></div></div></details></div>`; };
+  return back('🚫 Lo que estoy dejando')+`<p class="mut" style="margin-top:0">Hábitos atómicos al revés: hacelo invisible, poco atractivo, difícil y poco satisfactorio. Caer no te saca XP: lo que ganaste es tuyo.</p>
+   ${S.quit.map(card).join('')}
+   <details class="det" style="background:var(--card);margin-bottom:12px" ${S.quit.length?'':'open'}><summary>+ Agregar algo que quiero dejar</summary><div class="stack">${qForm(null)}<button class="btn" data-a="q_add">Empezar a contar</button></div></details>`;
+}
+function qForm(q){ const p = q ? q.id : 'new', v = k => q ? esc(q[k]||'') : '';
+  return `<div class="er" style="margin:0"><input class="e" id="dq-e-${p}" value="${q?esc(q.e):'🚫'}" maxlength="4" aria-label="Emoji"><input class="n" id="dq-n-${p}" value="${v('name')}" placeholder="Qué quiero dejar (ej: gaseosa)" maxlength="30"></div>
+   <input id="dq-why-${p}" value="${v('why')}" placeholder="❤️ ¿Por qué lo querés dejar?" maxlength="120">
+   <input id="dq-plan-${p}" value="${v('plan')}" placeholder="🛟 Cuando tenga ganas, voy a… (ej: tomar agua y salir a caminar)" maxlength="80">
+   <input id="dq-fric-${p}" value="${v('fric')}" placeholder="🧱 Cómo me lo hago difícil (ej: no comprar, celu en otra pieza)" maxlength="80">
+   <div class="two"><input id="dq-cost-${p}" inputmode="numeric" value="${q&&q.cost?q.cost:''}" placeholder="💰 $ por día (opcional)"><input id="dq-since-${p}" type="date" value="${q?q.since:dkey()}" aria-label="Desde cuándo"></div>
+   <label class="mut" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="dq-priv-${p}" style="width:auto" ${q&&q.priv?'checked':''}> 🔒 Privado: en Inicio se ve sin el nombre</label>`; }
+function qRead(p){ return {name:$('#dq-n-'+p).value.trim(), e:$('#dq-e-'+p).value.trim()||'🚫', why:$('#dq-why-'+p).value.trim(), plan:$('#dq-plan-'+p).value.trim(), fric:$('#dq-fric-'+p).value.trim(),
+  cost:parseNum($('#dq-cost-'+p).value)||0, since:$('#dq-since-'+p).value||dkey(), priv:$('#dq-priv-'+p).checked}; }
+Object.assign(FIT, {
+  q_add: () => { const d = qRead('new'); if(!d.name){ toast('Escribí qué querés dejar'); return false; } if(d.since>dkey()) d.since = dkey();
+    S.quit.push(Object.assign({id:uid(), best:0, prevTotal:0, wins:0, falls:[], lastMedal:0}, d)); save(); toast('🚫 ¡Arrancamos! Contando días'); qMedalCheck(); },
+  q_save: b => { const q = S.quit.find(x=>x.id===b.dataset.id); if(!q) return false; const d = qRead(q.id); if(!d.name){ toast('Escribí qué querés dejar'); return false; } if(d.since>dkey()) d.since = dkey();
+    if(d.since!==q.since) q.lastMedal = 0; Object.assign(q,d); save(); toast('Guardado ✓'); qMedalCheck(); },
+  q_del: b => { if(!confirm('¿Borrar este hábito y su historial?')) return false; S.quit = S.quit.filter(x=>x.id!==b.dataset.id); save(); },
+  q_sos: b => { view = 'dejar'; qfall = ''; sosT.id = b.dataset.id; sosT.end = Date.now()+600000; clearInterval(sosT.iv); sosT.iv = setInterval(sosTick,500);
+    setTimeout(()=>{ sosTick(); const el = $('#q-'+sosT.id); if(el) el.scrollIntoView({block:'start',behavior:'smooth'}); },30); },
+  q_win: b => { const q = S.quit.find(x=>x.id===b.dataset.id); if(!q) return false; q.wins = (q.wins||0)+1; clearInterval(sosT.iv); sosT.id = '';
+    confetti(); popup({e:'💪', t:'¡Ganaste esta!', d:'Venciste las ganas. Cada vez que aguantás, el hábito pierde fuerza. +15 XP'}); addXP(15,'💪 +15 XP'); },
+  q_fallopen: b => { qfall = b.dataset.id; qfeel = []; clearInterval(sosT.iv); sosT.id = ''; },
+  q_feel: b => { const f = b.dataset.v; qfeel = qfeel.includes(f) ? qfeel.filter(x=>x!==f) : qfeel.concat(f); },
+  q_cancel: () => { qfall = ''; qfeel = []; },
+  q_fall: b => { const q = S.quit.find(x=>x.id===b.dataset.id); if(!q) return false; const d = qDays(q), n = new Date();
+    q.best = Math.max(q.best||0, d); q.prevTotal = (q.prevTotal||0) + d;
+    q.falls = (q.falls||[]).concat({date:dkey(), time:String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'), where:($('#qf-where')||{}).value||'', feel:qfeel.slice(), note:($('#qf-note')||{}).value||''});
+    q.since = dkey(); q.lastMedal = 0; qfall = ''; qfeel = []; save();
+    popup({e:'🤍', t:'Hoy arrancamos de nuevo', d:'Caerse es humano, levantarse es de Dios. Tu mejor racha ('+q.best+' días) queda guardada.'}); }
+});
+
 function logros(){
   const got = S.badges.length;
   return '<button class="ghost" data-a="go" data-v="oveja">← Mi oveja</button>'+`<h1>🏅 Logros <span class="mut">${got}/${BADGES.length}</span></h1><div class="bgrid">${BADGES.map(b=>{
@@ -2314,7 +2406,7 @@ function ajustes(){
 
 function render(){
   if((view==='gym'||view==='comida') && !unlocked(view)) view='home';
-  const f = {home,vida,intenciones,habitos,tareas,plata,gym,comida,logros,oveja,ajustes,liga,tienda}[view] || home;
+  const f = {home,vida,dejar,intenciones,habitos,tareas,plata,gym,comida,logros,oveja,ajustes,liga,tienda}[view] || home;
   applyTheme();
   $('#hud').innerHTML = hud(); $('#nav').innerHTML = nav(); $('#app').innerHTML = f();
 }
@@ -2629,7 +2721,7 @@ document.addEventListener('keydown', e=>{
   if(a) document.querySelector('[data-a="'+a+'"]').click();
 });
 
-reconcile(); leagueCheck(); checkBadges(); save(); render(); syncInit();
+reconcile(); leagueCheck(); qMedalCheck(); checkBadges(); save(); render(); syncInit();
 /* Accesos directos de un toque: index.html?a=evangelio | entreno | comida | plata */
 const ATAJOS = [['evangelio','📖','Evangelio del día'],['entreno','🏋️','Entrenar'],['comida','🍽️','Anotar comida'],['plata','💸','Anotar movimiento']];
 function runAtajo(a){
