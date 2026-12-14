@@ -258,7 +258,7 @@ const BADGES = [
   {id:'tst',e:'🏆',n:'Desafiante',d:'Completá tu primer desafío del gym',p:s=>[s.tests.length?1:0,1]}
 ];
 const KEY = 'racha_v1';
-const APP_VERSION = '38', APP_BUILD = '2 dic 2026';   // subir junto con CACHE en sw.js · grande = 34, chica = 33.1, 33.2…
+const APP_VERSION = '38.1', APP_BUILD = '14 dic 2026';   // subir junto con CACHE en sw.js · grande = 34, chica = 33.1, 33.2…
 // Compara versiones parte por parte: '33.10' es más nueva que '33.9'
 const verCmp = (a,b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d = (x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 
@@ -557,9 +557,9 @@ function petSheep(){
 }
 
 /* ===== Estado de pantalla ===== */
-let pv = 'anotar', rp = 'mes', rc = '', hsel = '', hm = 0, ajs = '', editT = '';
+let editM = '', lmI = null, lmF = '', pv = 'anotar', rp = 'mes', rc = '', hsel = '', hm = 0, ajs = '', editT = '';
 let hqT = 'gas', hqAcc = '', hqCat = '', hqA = '';
-let view = 'home', qt = 'gas', qc = '', qa = '', qd = '', qacc = '', qto = '', qb = '', qf = 'a', qbAuto = true;
+let view = 'home', qt = 'gas', qc = '', qa = '', qd = '', qdate = '', qacc = '', qto = '', qb = '', qf = 'a', qbAuto = true;
 const num = x => parseFloat(String(x).replace(',','.'));
 const acctById = id => S.accounts.find(a=>a.id===id);
 function trDiff(){ const f=acctById(qacc), t=acctById(qto); return qt==='tr' && !!f && !!t && f.cur!==t.cur; }
@@ -603,9 +603,9 @@ function fixH(){
   if(!S.accounts.some(a=>a.id===hqAcc)) hqAcc = S.accounts[0].id;
   const l = S.cats[hqT]; if(!l.some(c=>c.name===hqCat)) hqCat = l.length ? l[0].name : '';
 }
-function commitMove(tipo,monto,cat,acc,desc){
+function commitMove(tipo,monto,cat,acc,desc,date){
   const first = S.money.filter(m=>m.date===dkey()).length < 3;
-  S.money.push({id:uid(),date:dkey(),tipo,monto,cat:cat||'Sin categoría',acc,desc:desc||''});
+  S.money.push({id:uid(),date:date||dkey(),tipo,monto,cat:cat||'Sin categoría',acc,desc:desc||''});
   if(first) addXP(XP.money,(tipo==='gas'?'💸 Gasto':'💰 Ingreso')+' guardado · '+money(monto,acctById(acc).cur)+' · +'+XP.money+' XP');
   else { toast('Guardado ✓'); checkBadges(); save(); }
 }
@@ -799,7 +799,14 @@ function anotar(){
     return `<div class="card"><div class="mut" style="text-align:center">Este mes · ${c}</div><div class="sum" style="margin-top:6px"><div><b class="pos">${money(i,c)}</b><span class="mut">ingresos</span></div><div><b class="neg">${money(g,c)}</b><span class="mut">gastos</span></div><div><b>${money(i-g,c)}</b><span class="mut">balance</span></div></div></div>`; }).join('');
   const seg = `<div class="seg"><button class="g ${isG?'on':''}" data-a="qt" data-v="gas">Gasto</button><button class="i ${qt==='ing'?'on':''}" data-a="qt" data-v="ing">Ingreso</button><button class="t ${isT?'on':''}" data-a="qt" data-v="tr">Pasaje</button></div>`;
   const accChip = (a,key) => `<button class="chip ${(key==='qacc'?qacc:qto)===a.id?'on':''}" data-a="${key}" data-v="${a.id}">${esc(a.e)} ${esc(a.name)} · ${a.cur}</button>`;
-  const padHtml = `<input id="qd" placeholder="Detalle (opcional)" maxlength="40" value="${esc(qd)}">
+  const td = dkey(), yd = addDays(td,-1), qdt = qdate && qdate<td ? qdate : '';
+  const dayLbl = k => { const [y,m,d] = k.split('-'); return Number(d)+' '+MN[Number(m)-1].toLowerCase()+(y!==td.slice(0,4)?' '+y:''); };
+  const dateHtml = `<div class="qfrow" style="margin:8px 0;align-items:center"><span class="mut" style="flex:none">📅</span>
+    <button class="chip ${!qdt?'on':''}" data-a="qdate" data-v="">Hoy</button><button class="chip ${qdt===yd?'on':''}" data-a="qdate" data-v="${yd}">Ayer</button>
+    <input id="qdate" type="date" max="${td}" value="${qdt||td}" aria-label="Fecha del movimiento" style="flex:1;min-width:0"></div>
+    ${qdt?`<div class="mut" style="text-align:center;margin:-2px 0 6px">Se va a guardar con fecha <b>${dayLbl(qdt)}</b></div>`:''}`;
+  const forDay = qdt ? ' del '+dayLbl(qdt) : '';
+  const padHtml = `${dateHtml}<input id="qd" placeholder="Detalle (opcional)" maxlength="40" value="${esc(qd)}">
    <div class="pad">${['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k=>`<button data-a="key" data-k="${k}">${k}</button>`).join('')}</div>`;
   let form;
   if(isT && S.accounts.length<2){
@@ -814,23 +821,80 @@ function anotar(){
    ${diff?`<button class="amt ${qf==='b'?'on':''}" data-a="qf" data-v="b"><span class="mut">Recibís</span><small>${sym(to.cur)}</small>${fmtAmount(qb)}</button>`:''}</div>
    <div class="rate">${rate}</div>
    ${padHtml}
-   <button class="btn blue" data-a="addm">Guardar pasaje</button>`;
+   <button class="btn blue" data-a="addm">Guardar pasaje${forDay}</button>`;
   } else {
     form = `${seg}
    ${S.accounts.length>1?`<div class="chips">${S.accounts.map(a=>accChip(a,'qacc')).join('')}</div>`:''}
    <div class="amount"><small>${sym(cur)}</small>${fmtAmount()}</div>
    <div class="chips">${S.cats[qt].map(c=>`<button class="chip ${qc===c.name?'on':''}" data-a="qc" data-v="${esc(c.name)}">${esc(c.e)} ${esc(c.name)}</button>`).join('')}</div>
    ${padHtml}
-   <button class="btn ${isG?'red':''}" data-a="addm">Guardar ${isG?'gasto':'ingreso'}</button>`;
+   <button class="btn ${isG?'red':''}" data-a="addm">Guardar ${isG?'gasto':'ingreso'}${forDay}</button>`;
   }
   return `<div class="card">${form}</div>
   <h2>Mis cuentas</h2><div class="card">${S.accounts.map(a=>`<div class="mv"><div style="font-size:22px">${esc(a.e)}</div><div class="t"><div>${esc(a.name)}</div><span class="mut">${a.cur}</span></div><b class="${bal(a)<0?'neg':''}">${money(bal(a),a.cur)}</b></div>`).join('')}</div>
   ${summary}
   ${cats.length?`<h2>Gastos del mes por categoría · ${cur}</h2><div class="card">${cats.map(([n,v])=>`<div class="cat"><span style="width:110px">${catE(n,'gas')} ${esc(n)}</span><div class="bar"><i style="width:${v/cats[0][1]*100}%"></i></div><b>${money(v,cur)}</b></div>`).join('')}</div>`:''}
-  <h2>Últimos movimientos</h2><div class="card">${list.length?list.map(m=>{
-    if(m.tipo==='tr'){ const f = accOf(m.acc), t = accOf(m.to); const same = f.cur===t.cur;
-      return `<div class="mv"><div style="font-size:22px">🔁</div><div class="t"><div>${esc(f.e)} ${esc(f.name)} → ${esc(t.e)} ${esc(t.name)}</div><span class="mut">${esc(m.date)} · Pasaje${m.desc?' · '+esc(m.desc):''}</span></div><b style="color:var(--blue);text-align:right">${money(m.monto,f.cur)}${same?'':'<br>→ '+money(m.recibido,t.cur)}</b><button class="ghost" data-a="delm" data-id="${m.id}" aria-label="Borrar">✕</button></div>`; }
-    const a = accOf(m.acc); return `<div class="mv"><div style="font-size:22px">${catE(m.cat,m.tipo)}</div><div class="t"><div>${esc(m.desc||m.cat)}</div><span class="mut">${esc(m.date)} · ${esc(m.cat)} · ${esc(a.e)} ${esc(a.name)}</span></div><b class="${m.tipo==='ing'?'pos':'neg'}">${m.tipo==='ing'?'+':'-'}${money(m.monto,a.cur)}</b><button class="ghost" data-a="delm" data-id="${m.id}" aria-label="Borrar">✕</button></div>`; }).join(''):'<p class="mut">Todavía no anotaste nada. Cuando tengas un gasto o un ingreso, cargalo arriba 👆</p>'}</div>`;
+`;
+}
+
+const mvAcc = id => S.accounts.find(a=>a.id===id) || {cur:'ARS',e:'🏦',name:'?'};
+const mvCatE = (n,t) => ((S.cats[t]||[]).find(c=>c.name===n) || S.cats.gas.concat(S.cats.ing).find(c=>c.name===n) || {e:'🧾'}).e;
+function mvRow(m){
+  if(editM===m.id) return mvEdit(m);
+  const tap = `data-a="medit" data-id="${m.id}" style="cursor:pointer"`;
+  if(m.tipo==='tr'){ const f = mvAcc(m.acc), t = mvAcc(m.to), same = f.cur===t.cur;
+    return `<div class="mv" ${tap}><div style="font-size:22px">🔁</div><div class="t"><div>${esc(f.e)} ${esc(f.name)} → ${esc(t.e)} ${esc(t.name)}</div><span class="mut">${esc(m.date)} · Pasaje${m.desc?' · '+esc(m.desc):''}</span></div><b style="color:var(--blue);text-align:right">${money(m.monto,f.cur)}${same?'':'<br>→ '+money(m.recibido,t.cur)}</b><span class="mut">✏️</span></div>`; }
+  const a = mvAcc(m.acc);
+  return `<div class="mv" ${tap}><div style="font-size:22px">${mvCatE(m.cat,m.tipo)}</div><div class="t"><div>${esc(m.desc||m.cat)}</div><span class="mut">${esc(m.date)} · ${esc(m.cat)} · ${esc(a.e)} ${esc(a.name)}</span></div><b class="${m.tipo==='ing'?'pos':'neg'}">${m.tipo==='ing'?'+':'-'}${money(m.monto,a.cur)}</b><span class="mut">✏️</span></div>`;
+}
+function mvEdit(m){
+  const accSel = (id,val,skip) => `<select id="${id}">${S.accounts.filter(a=>a.id!==skip).map(a=>`<option value="${a.id}" ${a.id===val?'selected':''}>${esc(a.e)} ${esc(a.name)} · ${a.cur}</option>`).join('')}</select>`;
+  const fmt = v => String(v).replace('.',',');
+  let body;
+  if(m.tipo==='tr'){
+    const f = mvAcc(m.acc), t = mvAcc(m.to);
+    body = `<b>🔁 Editar pasaje</b>
+    <div class="qfrow" style="margin-top:8px;align-items:center"><span class="mut" style="flex:none;width:50px">Desde</span>${accSel('em-acc',m.acc)}</div>
+    <div class="qfrow" style="align-items:center"><span class="mut" style="flex:none;width:50px">Hacia</span>${accSel('em-to',m.to)}</div>
+    <div class="qfrow"><input id="em-amt" inputmode="decimal" value="${fmt(m.monto)}" placeholder="Enviás" aria-label="Enviás">${f.cur!==t.cur?`<input id="em-recv" inputmode="decimal" value="${fmt(m.recibido)}" placeholder="Recibís" aria-label="Recibís">`:''}</div>`;
+  } else {
+    const cats = S.cats[m.tipo].slice(); if(!cats.some(c=>c.name===m.cat)) cats.push({name:m.cat,e:'🧾'});
+    body = `<div class="seg" style="grid-template-columns:1fr 1fr;margin:0 0 8px"><button class="g ${m.tipo==='gas'?'on':''}" data-a="mtipo" data-id="${m.id}" data-v="gas">Gasto</button><button class="i ${m.tipo==='ing'?'on':''}" data-a="mtipo" data-id="${m.id}" data-v="ing">Ingreso</button></div>
+    <div class="qfrow"><input id="em-amt" inputmode="decimal" value="${fmt(m.monto)}" placeholder="Monto" aria-label="Monto" style="flex:1;min-width:0">${accSel('em-acc',m.acc)}</div>
+    <div class="qfrow"><select id="em-cat" aria-label="Categoría">${cats.map(c=>`<option value="${esc(c.name)}" ${c.name===m.cat?'selected':''}>${esc(c.e)} ${esc(c.name)}</option>`).join('')}</select></div>`;
+  }
+  return `<div class="card" style="margin:8px 0;border-color:var(--blue)">${body}
+    <div class="qfrow"><input id="em-date" type="date" max="${dkey()}" value="${m.date}" aria-label="Fecha" style="flex:1;min-width:0"></div>
+    <input id="em-desc" maxlength="40" value="${esc(m.desc||'')}" placeholder="Detalle (opcional)" style="margin-bottom:8px">
+    <div class="two"><button class="btn blue" data-a="msave" data-id="${m.id}">Guardar</button><button class="btn dim" data-a="mcancel">Cancelar</button></div>
+    <button class="btn dim" data-a="delm" data-id="${m.id}" style="margin-top:8px;color:var(--red)">🗑️ Borrar movimiento</button></div>`;
+}
+function movList(){
+  const nowD = new Date(), cur = nowD.getFullYear()*12 + nowD.getMonth();
+  if(lmI===null || lmI>cur) lmI = cur;
+  const first = S.money.length ? Math.min(...S.money.map(m=>monthIdx(m.date))) : cur;
+  const all = S.money.filter(m=>monthIdx(m.date)===lmI);
+  const list = all.filter(m=>!lmF || m.tipo===lmF).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+  const curs = [...new Set(all.filter(m=>m.tipo!=='tr').map(m=>mvAcc(m.acc).cur))];
+  const tot = (c,t) => all.filter(m=>m.tipo===t && mvAcc(m.acc).cur===c).reduce((x,m)=>x+m.monto,0);
+  const mName = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][lmI%12]+' '+Math.floor(lmI/12);
+  const nav = `<div class="card" style="display:flex;align-items:center;gap:8px;padding:10px">
+    <button class="btn dim" data-a="lm" data-v="-1" style="width:auto;padding:8px 14px" ${lmI<=Math.min(first,cur)?'disabled':''} aria-label="Mes anterior">◀</button>
+    <b style="flex:1;text-align:center;font-size:18px">${mName}</b>
+    <button class="btn dim" data-a="lm" data-v="1" style="width:auto;padding:8px 14px" ${lmI>=cur?'disabled':''} aria-label="Mes siguiente">▶</button></div>`;
+  const fchip = (k,l) => `<button class="chip ${lmF===k?'on':''}" data-a="lmf" data-v="${k}">${l}</button>`;
+  const sums = curs.map(c=>{ const i = tot(c,'ing'), g = tot(c,'gas');
+    return `<div class="card"><div class="sum"><div><b class="pos">${money(i,c)}</b><span class="mut">ingresos</span></div><div><b class="neg">${money(g,c)}</b><span class="mut">gastos</span></div><div><b class="${i-g<0?'neg':''}">${money(i-g,c)}</b><span class="mut">balance</span></div></div></div>`; }).join('');
+  // agrupado por día
+  let html = '', day = '';
+  list.forEach(m=>{ if(m.date!==day){ if(day) html += '</div>'; day = m.date; const [y,mo,d] = day.split('-');
+      const wd = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][new Date(Number(y),Number(mo)-1,Number(d)).getDay()];
+      html += `<h3 class="mut" style="margin:14px 4px 6px;font-size:14px">${wd} ${Number(d)}${day===dkey()?' · hoy':''}</h3><div class="card">`; }
+    html += mvRow(m); });
+  if(day) html += '</div>';
+  return `${nav}${sums}<div class="chips">${fchip('','Todos')}${fchip('gas','💸 Gastos')}${fchip('ing','💰 Ingresos')}${fchip('tr','🔁 Pasajes')}</div>
+  <div class="mut" style="margin:0 4px 4px">${list.length} movimiento${list.length===1?'':'s'} · tocá uno para editarlo</div>
+  ${html || `<div class="card" style="text-align:center"><div style="font-size:42px">📭</div><b>Nada anotado ${lmF?'de este tipo ':''}en ${mName.toLowerCase()}</b></div>`}`;
 }
 
 const MN = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
@@ -847,7 +911,7 @@ function periodOf(p){
 }
 function plata(){
   const tab = (k,l) => `<button class="t ${pv===k?'on':''}" data-a="pv" data-v="${k}">${l}</button>`;
-  return BACK+`<div class="seg" style="grid-template-columns:1fr 1fr;margin-bottom:8px">${tab('anotar','✍️ Anotar')}${tab('informes','📊 Informes')}</div>` + (pv==='informes' ? informes() : anotar());
+  return BACK+`<div class="seg" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:8px">${tab('anotar','✍️ Anotar')}${tab('lista','📋 Movimientos')}${tab('informes','📊 Informes')}</div>` + (pv==='informes' ? informes() : pv==='lista' ? movList() : anotar());
 }
 function informes(){
   const accOf = id => S.accounts.find(a=>a.id===id) || {cur:'ARS'};
@@ -2567,6 +2631,32 @@ function syncCard(){
    <p class="mut" style="margin:10px 0 0">Se sincroniza solo al abrir la app y unos segundos después de cada cambio. Funciona sin internet: se pone al día cuando vuelve la conexión.</p></div>`;
 }
 
+Object.assign(FIT, {
+  medit(b){ editM = b.dataset.id; },
+  mcancel(){ editM = ''; },
+  lm(b){ lmI += Number(b.dataset.v); editM = ''; },
+  lmf(b){ lmF = b.dataset.v; editM = ''; },
+  mtipo(b){ const m = S.money.find(x=>x.id===b.dataset.id); if(!m || m.tipo===b.dataset.v) return false;
+    m.tipo = b.dataset.v; if(!S.cats[m.tipo].some(c=>c.name===m.cat)) m.cat = S.cats[m.tipo][0] ? S.cats[m.tipo][0].name : 'Sin categoría'; save(); },
+  msave(b){
+    const m = S.money.find(x=>x.id===b.dataset.id); if(!m) return;
+    const amt = num($('#em-amt').value), date = $('#em-date').value, td = dkey();
+    if(!(amt>0)){ toast('Poné un monto'); return false; }
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ toast('Elegí una fecha'); return false; }
+    if(date>td){ toast('No se puede anotar en el futuro'); return false; }
+    if(m.tipo==='tr'){
+      const from = $('#em-acc').value, to = $('#em-to').value;
+      if(from===to){ toast('Elegí dos cuentas distintas'); return false; }
+      const same = mvAcc(from).cur===mvAcc(to).cur, re = $('#em-recv');
+      const recv = same ? amt : (re ? num(re.value) : m.recibido);
+      if(!(recv>0)){ toast('Poné cuánto recibís'); return false; }
+      Object.assign(m, {acc:from, to, monto:amt, recibido:recv});
+    } else Object.assign(m, {acc:$('#em-acc').value, cat:$('#em-cat').value, monto:amt});
+    m.date = date; m.desc = $('#em-desc').value.trim();
+    editM = ''; save(); toast('Movimiento actualizado ✓');
+  }
+});
+
 /* ===== Eventos ===== */
 let deferredPrompt = null;
 addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferredPrompt = e; if(view==='ajustes') render(); });
@@ -2646,7 +2736,7 @@ document.addEventListener('click', e=>{
   else if(a==='hsel'){ hsel = id; hm = 0; }
   else if(a==='hm'){ hm = Math.min(0, hm+Number(b.dataset.d)); }
   else if(a==='cal'){ const h = habitById(id), k = b.dataset.k, x = hstat(h,k); setStatus(h.id,k, x==='done'?'skip' : x==='skip'?'none' : 'done'); }
-  else if(a==='pv'){ pv=b.dataset.v; window.scrollTo(0,0); }
+  else if(a==='pv'){ pv=b.dataset.v; editM=''; if(pv==='lista') lmI=null; window.scrollTo(0,0); }
   else if(a==='rp'){ rp=b.dataset.v; }
   else if(a==='rc'){ rc=b.dataset.v; }
   else if(a==='qacc'){ qacc=b.dataset.v; fixQ(); if(qt==='tr'){ qb=''; qbAuto=true; qf='a'; autoRecv(); } }
@@ -2667,6 +2757,7 @@ document.addEventListener('click', e=>{
     else { const d=v.split(',')[1]; if((v.replace(',','').length<10) && !(v.includes(',') && d.length>=2)) v = v==='0'?k:v+k; }
     if(useB){ qb=v; qbAuto=false; } else { qa=v; autoRecv(); }
   }
+  else if(a==='qdate'){ qdate = b.dataset.v; }
   else if(a==='addm' && qt==='tr'){
     fixQ(); const from=acctById(qacc), to=acctById(qto);
     if(!to || to.id===from.id){ toast('Necesitás dos cuentas distintas (Ajustes)'); return; }
@@ -2674,7 +2765,7 @@ document.addEventListener('click', e=>{
     if(!(sent>0)){ toast('Poné un monto'); return; }
     if(!(recv>0)){ toast('Poné cuánto recibís'); return; }
     const firstToday = S.money.filter(m=>m.date===t).length < 3;
-    S.money.push({id:uid(),date:t,tipo:'tr',acc:from.id,to:to.id,monto:sent,recibido:recv,cat:'Pasaje',desc:qd.trim()});
+    S.money.push({id:uid(),date:(qdate&&qdate<t)?qdate:t,tipo:'tr',acc:from.id,to:to.id,monto:sent,recibido:recv,cat:'Pasaje',desc:qd.trim()});
     if(from.cur!==to.cur) S.rate = from.cur==='ARS' ? sent/recv : recv/sent;
     qa=''; qb=''; qd=''; qbAuto=true; qf='a';
     if(firstToday) addXP(XP.money,'🔁 Pasaje guardado · +'+XP.money+' XP'); else { toast('Pasaje guardado ✓'); checkBadges(); save(); }
@@ -2682,10 +2773,10 @@ document.addEventListener('click', e=>{
   else if(a==='addm'){
     const monto = parseFloat(qa.replace(',','.'));
     if(!(monto>0)){ toast('Poné un monto'); return; }
-    fixQ(); commitMove(qt,monto,qc,qacc,qd.trim());
+    fixQ(); commitMove(qt,monto,qc,qacc,qd.trim(),(qdate&&qdate<t)?qdate:'');
     qa=''; qd='';
   }
-  else if(a==='delm'){ if(!confirm('¿Borrar este movimiento?')) return; S.money=S.money.filter(m=>m.id!==id); save(); }
+  else if(a==='delm'){ if(!confirm('¿Borrar este movimiento?')) return; S.money=S.money.filter(m=>m.id!==id); editM=''; save(); }
   else if(a==='bdinfo'){ const bd=BADGES.find(x=>x.id===id), own=S.badges.includes(id), [c,tg]=bd.p(S); toast(bd.n+': '+bd.d+(own?' ✓':' ('+Math.min(c,tg)+'/'+tg+')')); return; }
   else if(a==='eq'){ const ac=ACCS.find(x=>x.id===id); S.eq[ac.slot] = S.eq[ac.slot]===id ? '' : id; save(); }
   else if(a==='install'){ if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt=null; } }
@@ -2704,6 +2795,7 @@ document.addEventListener('click', e=>{
   if(b.dataset.focus){ const els=document.querySelectorAll(b.dataset.focus), l=els[els.length-1]; if(l){ l.focus(); l.select(); } }
 });
 document.addEventListener('change', e=>{
+  if(e.target.id==='qdate'){ const v = e.target.value, td = dkey(); qdate = v && v<td ? v : ''; if(v>td) toast('No se puede anotar en el futuro'); render(); return; }
   const el=e.target, f=el.dataset.f;
   if(el.dataset.pvt){ S.pv.trig[el.dataset.pvt] = el.value.trim(); save(); toast('Guardado ✓'); return; }
   if(el.id==='nf-photo'){ const f = el.files && el.files[0]; if(f) analyzePhoto(f); return; }
